@@ -1,0 +1,26 @@
+{
+  ".": {
+    "values": [
+      "AssetsErrorCodes",
+      "GwenAssetsError",
+      "createAssetsPlugin",
+      "defineAsset",
+      "preloadAsset",
+      "useAsset"
+    ],
+    "types": [
+      "AssetHandle",
+      "AssetLoaders",
+      "AssetsErrorCode",
+      "AssetsModuleOptions",
+      "AssetsOptions",
+      "AssetsOptionsInput"
+    ]
+  },
+  "./module": {
+    "values": [
+      "default"
+    ],
+    "types": []
+  }
+}
