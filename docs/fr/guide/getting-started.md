@@ -1,0 +1,3 @@
+# Démarrage
+
+Squelette.
