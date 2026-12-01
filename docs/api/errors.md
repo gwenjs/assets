@@ -1,3 +1,29 @@
 # Errors
 
-Skeleton.
+Every error of `@gwenjs/assets` is a `GwenAssetsError`. Its `code` starts with `ASSETS:`, and it carries the `kind` and the `url` of the asset. A failed scene preload wraps it: `send()` rejects with `CORE:SCENE_PRELOAD_FAILED` and the `GwenAssetsError` is its `cause`.
+
+## Codes
+
+### ASSETS:LOAD_FAILED {#assets-load-failed}
+
+The request failed: a network error, or a response that is not 2xx. The message names the kind and the URL; the HTTP status appears for a non-2xx response. A loader you inject that rejects is wrapped in this code, with your error as `cause`, unless it is already a `GwenAssetsError`.
+
+Check the URL and the network. In Node, relative URLs need a host that resolves them.
+
+### ASSETS:DECODE_FAILED {#assets-decode-failed}
+
+The body was fetched but could not be turned into a value: invalid JSON, or an image or audio file the host cannot decode. The parse or decode error is the `cause`.
+
+Check that the file matches the kind given to `defineAsset`.
+
+### ASSETS:LOADER_UNAVAILABLE {#assets-loader-unavailable}
+
+The host has no `fetch`, `createImageBitmap` or `OfflineAudioContext`, and no injected loader replaces it. A kind with no registered loader gives the same code.
+
+Run where the API exists, or inject a loader with `createAssetsPlugin({ loaders })`. See [headless audio](./index.md#headless-audio).
+
+### ASSETS:NOT_LOADED {#assets-not-loaded}
+
+`AssetHandle.value` or `AssetsService.get` was read before the asset finished loading, or after the cache was cleared.
+
+Read the asset after the scene preload, for example in `onEnter`.

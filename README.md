@@ -23,4 +23,22 @@ gwen add assets
 The asset contract types (`AssetKind`, `AssetRef`, `AssetValue`, `AssetsService`) come from
 `@gwenjs/schema`.
 
-The bodies are inert until the behaviour PRs land.
+## Usage
+
+```ts
+import { defineScene, onEnter } from "@gwenjs/core/scene";
+import { defineAsset, useAsset } from "@gwenjs/assets";
+
+const level = defineAsset("json", new URL("./level-1.json", import.meta.url));
+
+export const game = defineScene("game", () => {
+  const data = useAsset(level);
+  onEnter(() => {
+    console.log(data.value);
+  });
+});
+```
+
+The asset loads during the scene preload; `data` is ready when `onEnter` runs. A failed load rejects
+the transition with `CORE:SCENE_PRELOAD_FAILED` and an `ASSETS:` error as its cause.
+Loaders are injected only in code: `createAssetsPlugin({ loaders })`.
