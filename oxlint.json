@@ -1,0 +1,30 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "rules": {
+    "no-unused-vars": "error",
+    "no-var": "error",
+    "prefer-const": "error",
+    "eqeqeq": "error",
+    "no-console": "warn",
+    "typescript/no-explicit-any": "error",
+    "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+    "typescript/no-non-null-assertion": "error",
+    "typescript/ban-ts-comment": [
+      "error",
+      { "ts-ignore": true, "ts-expect-error": "allow-with-description" }
+    ]
+  },
+  "env": { "browser": true, "node": true },
+  "ignorePatterns": ["dist/**", "node_modules/**", "**/*.d.ts"],
+  "overrides": [
+    {
+      "files": ["tests/**", "**/*.test.ts", "vitest*.config.ts"],
+      "rules": {
+        "typescript/no-explicit-any": "off",
+        "typescript/consistent-type-assertions": "off",
+        "typescript/no-non-null-assertion": "off",
+        "typescript/ban-ts-comment": "off"
+      }
+    }
+  ]
+}

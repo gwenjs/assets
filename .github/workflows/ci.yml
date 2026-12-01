@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main, integration/hooks]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint & Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+      - run: npx --yes oxlint@1.96.0 --config oxlint.json src tests
+      - run: npx --yes oxfmt@0.36.0 --check src tests
+
+  conformance:
+    name: conformance
+    uses: gwenjs/gwen/.github/workflows/plugin-conformance.yml@v1-alpha
+
+  ci-status:
+    name: CI Status
+    runs-on: ubuntu-latest
+    needs: [lint, conformance]
+    if: always()
+    steps:
+      - name: Check all jobs
+        run: |
+          if [ "${{ needs.lint.result }}"        != "success" ] || \
+             [ "${{ needs.conformance.result }}" != "success" ]; then
+            echo "CI failed"
+            exit 1
+          fi
+          echo "All checks passed"
