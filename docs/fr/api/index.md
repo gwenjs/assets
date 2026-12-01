@@ -52,9 +52,9 @@ Si un chargement échoue, la transition est rejetée avec `CORE:SCENE_PRELOAD_FA
 createAssetsPlugin(options?: { loaders?: Partial<AssetLoaders> }): GwenPlugin
 ```
 
-Installe le cache et fournit le service `assets`. `loaders` remplace le loader par défaut d'un type. Une valeur qui n'est pas une fonction rejette `use()` avec `CORE:PLUGIN_OPTIONS_INVALID`.
+Installe le cache et fournit les services `assets` et `assets:extension`. `loaders` remplace le loader par défaut d'un type. Une valeur qui n'est pas une fonction rejette `use()` avec `CORE:PLUGIN_OPTIONS_INVALID`.
 
-Les loaders sont des fonctions : ils ne peuvent pas venir de `gwen.config.ts`. Appelez `createAssetsPlugin({ loaders })` depuis un fichier de plugin local ou depuis un test.
+Les loaders sont des fonctions : ils ne peuvent pas venir de `gwen.config.ts`. Appelez `createAssetsPlugin({ loaders })` depuis un fichier de plugin local ou depuis un test, ou installez un plugin d'extension qui enregistre un loader (voir [Extension](#extension)).
 
 `stop()` et `unuse` vident le cache et appellent `close()` sur chaque `ImageBitmap` en cache.
 
@@ -103,3 +103,44 @@ createAssetsPlugin({ loaders: { audio: async () => new SilentAudioBuffer() } });
 ```
 
 `@gwenjs/audio` est `unavailable` dans un tel hôte et ne lit jamais le buffer.
+
+## Extension
+
+`@gwenjs/assets/extension` est la surface sur laquelle un autre plugin s'appuie : la version de l'API d'extension, le nom du plugin, le service `assets:extension` et son registre de loaders. Rien d'autre dans ce paquet n'est un point d'extension.
+
+```ts
+import { onCleanup } from "@gwenjs/core";
+import { definePlugin } from "@gwenjs/kit/plugin";
+import type { AssetKindLoader } from "@gwenjs/assets/extension";
+
+const meshLoader: AssetKindLoader = {
+  kind: "mesh",
+  load: async (url) => (await fetch(url)).arrayBuffer(),
+};
+
+export const MeshLoaderPlugin = definePlugin({ provides: [] }, () => ({
+  name: "gwen-mesh-loader",
+  requires: { plugins: [{ name: "@gwenjs/assets", extensionApi: { major: 1, minor: 0 } }] },
+  setup(engine) {
+    const { loaders } = engine.inject("assets:extension");
+    onCleanup(loaders.register("gwen-mesh-loader", meshLoader));
+  },
+}));
+```
+
+Déclarez `@gwenjs/assets` dans `peerDependencies` avec une plage semver, n'importez que `@gwenjs/assets/extension`, et écrivez la version de l'API d'extension en littéraux, comme ci-dessus.
+
+| Export | Sens |
+|---|---|
+| `ASSETS_EXTENSION_API` | `{ major: 1, minor: 0 }`. Un minor ajoute à la surface, un major la casse. |
+| `ASSETS_PLUGIN_NAME` | `"@gwenjs/assets"`, le nom qu'une extension écrit dans `requires.plugins`. |
+| `AssetsExtensionService` | Le service `assets:extension` : `extensionApi`, `registrations` et `loaders`. |
+| `AssetKindLoader` | `{ kind, load(url) }` : ce qu'une extension enregistre. |
+
+Règles :
+
+- Le loader utilisé est, dans l'ordre, celui injecté par `createAssetsPlugin({ loaders })`, puis le dernier enregistré pour ce type, puis celui par défaut.
+- Un loader qui rejette fait échouer cet asset avec `ASSETS:LOAD_FAILED` et l'erreur d'origine en `cause`. Il reste enregistré.
+- Une inscription se libère de votre côté : passez son disposer à `onCleanup`. `registrations` vaut `0` quand il n'en reste aucune.
+- Un loader enregistré après la mise en cache d'un asset ne le recharge pas.
+- `engine.use` d'une extension construite pour un minor plus haut, ou un autre major, rejette `CORE:PLUGIN_EXTENSION_API_MISMATCH`. Retirer `@gwenjs/assets` tant qu'une extension est installée rejette `CORE:PLUGIN_IN_USE`.
