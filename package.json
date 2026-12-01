@@ -1,7 +1,68 @@
 {
   "name": "@gwenjs/assets",
   "version": "0.0.0",
+  "description": "Typed asset references loaded during the scene preload, cached per engine, for the GWEN game framework",
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gwenjs/assets"
+  },
   "type": "module",
-  "scripts": { "test": "vitest run" },
-  "devDependencies": { "@types/node": "^25.6.0", "typescript": "^6.0.2", "vitest": "^4.1.2" }
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./module": {
+      "types": "./dist/module.d.ts",
+      "import": "./dist/module.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "tsc --noEmit -p tsconfig.test.json && vite build",
+    "test": "vitest run",
+    "test:wasm": "vitest run --config vitest.wasm.config.ts --passWithNoTests",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "oxlint --config oxlint.json src tests",
+    "lint:fix": "oxlint --config oxlint.json --fix src tests",
+    "format": "oxfmt src tests",
+    "format:check": "oxfmt --check src tests",
+    "docs:dev": "vitepress dev docs",
+    "docs:build": "vitepress build docs",
+    "docs:preview": "vitepress preview docs"
+  },
+  "peerDependencies": {
+    "@gwenjs/core": "^1.0.0-alpha.0",
+    "@gwenjs/kit": "^1.0.0-alpha.0",
+    "@gwenjs/schema": "^0.1.1"
+  },
+  "devDependencies": {
+    "@gwenjs/core": "1.0.0-integration.20261201082923.gd69acf0",
+    "@gwenjs/kit": "1.0.0-integration.20261201082923.gd69acf0",
+    "@gwenjs/plugin-conformance": "1.0.0-integration.20261201082923.gd69acf0",
+    "@gwenjs/schema": "1.0.0-integration.20261201082923.gd69acf0",
+    "@types/node": "^25.6.0",
+    "oxfmt": "^0.36.0",
+    "oxlint": "^1.51.0",
+    "typescript": "^6.0.2",
+    "vite": "^8.0.3",
+    "vite-plugin-dts": "^4.5.4",
+    "vitepress": "^1.6.4",
+    "vitest": "^4.1.2"
+  },
+  "gwen": {
+    "type": "plugin",
+    "provides": [
+      "assets"
+    ]
+  }
 }
