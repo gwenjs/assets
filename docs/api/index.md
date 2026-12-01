@@ -1,3 +1,105 @@
 # API
 
-Skeleton.
+`@gwenjs/assets` loads the assets a scene needs during the scene preload, caches them per engine, and gives the scene typed handles that are ready when `onEnter` runs.
+
+```ts
+import { createAssetsPlugin, defineAsset, preloadAsset, useAsset } from "@gwenjs/assets";
+```
+
+The asset contract types (`AssetKind`, `AssetRef`, `AssetValue`, `AssetsService`) come from `@gwenjs/schema`.
+
+## defineAsset
+
+```ts
+defineAsset<K extends AssetKind>(kind: K, url: string | URL): AssetRef<K>
+```
+
+Describes one asset. It returns a frozen `{ kind, url, key }` where `key` is `` `${kind}:${url}` ``. It performs no I/O, reads no engine and validates nothing. A `URL` instance is turned into text with `String()`.
+
+The built-in kinds are `"image"` (`ImageBitmap`), `"audio"` (`AudioBuffer`) and `"json"` (`unknown`).
+
+## useAsset
+
+```ts
+useAsset<K extends AssetKind>(ref: AssetRef<K>): AssetHandle<K>
+```
+
+Call it inside a `defineScene` factory. It registers one `onPreload` callback. When the scene is the target of a transition, the asset loads through the cache of the engine that runs the transition, and the preload progress reports one task per `ref.key`.
+
+The factory runs once, for all engines, so `useAsset` never reads an engine when it is called. The handle reads the engine that is current when you use it.
+
+Outside a scene factory it throws `GwenContextError` `CORE:OUTSIDE_SCENE_CONTEXT`.
+
+## AssetHandle
+
+| Member | Behaviour |
+|---|---|
+| `ref` | The `AssetRef` given to `useAsset`. |
+| `ready` | `false` before the preload settled, and `false` when no engine is current. It never throws. |
+| `value` | The loaded value. It throws `ASSETS:NOT_LOADED` before the preload settled, and `CORE:OUTSIDE_ENGINE_CONTEXT` when no engine is current. |
+
+Read `value` in `onEnter`, in a system or in an actor, where the engine is current. After an `await`, read it first and keep the result.
+
+## Preload
+
+A scene that calls `useAsset` three times starts three loads in parallel. The same ref used by two scenes, or twice in one scene, is loaded once per engine. Two engines never share a cache.
+
+If one load fails, the transition is rejected with `CORE:SCENE_PRELOAD_FAILED`. The `cause` is the `GwenAssetsError` of the asset: it carries `kind` and `url`. The previous scene keeps running. The failed entry is removed, so the next `send()` retries it. Assets that loaded stay cached. This package never writes to `engine.errors`: core emits its own warning for the failed transition.
+
+## createAssetsPlugin
+
+```ts
+createAssetsPlugin(options?: { loaders?: Partial<AssetLoaders> }): GwenPlugin
+```
+
+Installs the cache and provides the `assets` service. `loaders` replaces the default loader of a kind. A value that is not a function rejects `use()` with `CORE:PLUGIN_OPTIONS_INVALID`.
+
+Loaders are functions, so they cannot come from `gwen.config.ts`. Call `createAssetsPlugin({ loaders })` from a local plugin file or from a test.
+
+`stop()` and `unuse` clear the cache and call `close()` on every cached `ImageBitmap`.
+
+## AssetsService
+
+`engine.inject("assets")` returns `{ has(ref), get(ref) }`. `has` is `false` until the asset is loaded. `get` throws `ASSETS:NOT_LOADED` instead of returning `undefined`. Other plugins, such as audio, read assets through this contract.
+
+## preloadAsset
+
+```ts
+preloadAsset<K extends AssetKind>(engine: GwenEngine, ref: AssetRef<K>): Promise<AssetValue<K>>
+```
+
+Loads `ref` through the cache of `engine` without a scene. It rejects `CORE:PLUGIN_NOT_FOUND` when the plugin is not installed on that engine.
+
+## Default loaders
+
+| Kind | Needs | Without it |
+|---|---|---|
+| `json` | global `fetch` | `ASSETS:LOADER_UNAVAILABLE` |
+| `image` | `fetch`, `createImageBitmap` | `ASSETS:LOADER_UNAVAILABLE` |
+| `audio` | `fetch`, `OfflineAudioContext` | `ASSETS:LOADER_UNAVAILABLE` |
+
+`json` uses no DOM API: it runs in headless Node. The `audio` loader decodes with an `OfflineAudioContext`, never a live `AudioContext`, so there is no autoplay lock.
+
+In Node, `fetch` needs absolute URLs, for example `new URL("./level.json", import.meta.url).href`.
+
+## Headless audio
+
+The default `audio` loader is strict: with no `OfflineAudioContext` a scene that uses an audio ref fails its preload. A headless host injects a stub loader:
+
+```ts
+class SilentAudioBuffer implements AudioBuffer {
+  readonly length = 1;
+  readonly duration = 1;
+  readonly numberOfChannels = 1;
+  readonly sampleRate = 44100;
+  getChannelData(): Float32Array<ArrayBuffer> {
+    return new Float32Array(1);
+  }
+  copyFromChannel(): void {}
+  copyToChannel(): void {}
+}
+
+createAssetsPlugin({ loaders: { audio: async () => new SilentAudioBuffer() } });
+```
+
+`@gwenjs/audio` is `unavailable` in such a host and never reads the buffer.
