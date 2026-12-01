@@ -1,17 +1,16 @@
 import type { GwenEngine } from "@gwenjs/core";
 import type { AssetKind, AssetRef, AssetValue } from "@gwenjs/schema";
-import { AssetsErrorCodes, GwenAssetsError } from "./errors.js";
+import { cacheLocal } from "./cache.js";
 
-/** Inert: rejects `NOT_LOADED`. The behaviour PR loads `ref` through the per-engine cache of `engine`. */
+/**
+ * Loads `ref` through the per-engine cache of `engine`: one loader call per key.
+ * Rejects `CORE:PLUGIN_NOT_FOUND` when the assets plugin is not installed on `engine`.
+ */
 export function preloadAsset<K extends AssetKind>(
-  _engine: GwenEngine,
+  engine: GwenEngine,
   ref: AssetRef<K>,
-): Promise<AssetValue<K>> {
-  return Promise.reject(
-    new GwenAssetsError(
-      AssetsErrorCodes.NOT_LOADED,
-      `Asset ${ref.kind} "${ref.url}" is not loaded.`,
-      { kind: ref.kind, url: ref.url, composable: "preloadAsset" },
-    ),
-  );
+): Promise<AssetValue<K>>;
+export async function preloadAsset(engine: GwenEngine, ref: AssetRef): Promise<unknown> {
+  engine.inject("assets");
+  return cacheLocal.get(engine).load(ref);
 }
