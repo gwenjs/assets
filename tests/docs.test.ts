@@ -58,7 +58,49 @@ describe.each(PAGES)("docs ($lang)", (page) => {
   });
 });
 
+describe.each(PAGES)("extension docs ($lang)", (page) => {
+  it("api page documents the ./extension surface under its own heading", () => {
+    const text = readText(page.api);
+    expect(text).toMatch(/^## Extension$/m);
+    for (const name of [
+      "ASSETS_EXTENSION_API",
+      "ASSETS_PLUGIN_NAME",
+      "AssetsExtensionService",
+      "AssetKindLoader",
+    ]) {
+      expect(text, name).toContain(`\`${name}\``);
+    }
+    expect(text).toContain("extensionApi: { major: 1, minor: 0 }");
+    expect(text).toContain("CORE:PLUGIN_EXTENSION_API_MISMATCH");
+    expect(text).toContain("(#extension)");
+    expect(text).toContain('from "@gwenjs/assets/extension"');
+  });
+
+  it("api page names both services the assets plugin provides", () => {
+    const text = readText(page.api);
+    expect(text).toContain(
+      page.lang === "fr"
+        ? "services `assets` et `assets:extension`"
+        : "`assets` and `assets:extension` services",
+    );
+  });
+});
+
 describe("README", () => {
+  it("names the ./extension entry and every name it exports", () => {
+    const text = readText("README.md");
+    expect(text).not.toContain("Loaders are injected only in code");
+    for (const name of [
+      "./extension",
+      "ASSETS_EXTENSION_API",
+      "ASSETS_PLUGIN_NAME",
+      "AssetKindLoader",
+      "AssetsExtensionService",
+    ]) {
+      expect(text, name).toContain(name);
+    }
+  });
+
   it("shows useAsset usage and no longer says the bodies are inert", () => {
     const text = readText("README.md");
     expect(text).toContain("useAsset(");
