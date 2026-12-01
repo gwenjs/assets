@@ -18,7 +18,9 @@ gwen add assets
 
 `createAssetsPlugin`, `defineAsset`, `useAsset`, `preloadAsset`, `AssetsErrorCodes`,
 `GwenAssetsError`; types `AssetHandle`, `AssetLoaders`, `AssetsErrorCode`, `AssetsModuleOptions`,
-`AssetsOptions`, `AssetsOptionsInput`. The `./module` entry exports `default`.
+`AssetsOptions`, `AssetsOptionsInput`, `AssetsExtensionService` (re-exported so that the root `.d.ts` is self-contained). The `./module` entry exports `default`. The `./extension` entry
+exports `ASSETS_EXTENSION_API`, `ASSETS_PLUGIN_NAME` and the types `AssetKindLoader`,
+`AssetsExtensionService`.
 
 The asset contract types (`AssetKind`, `AssetRef`, `AssetValue`, `AssetsService`) come from
 `@gwenjs/schema`.
@@ -41,4 +43,11 @@ export const game = defineScene("game", () => {
 
 The asset loads during the scene preload; `data` is ready when `onEnter` runs. A failed load rejects
 the transition with `CORE:SCENE_PRELOAD_FAILED` and an `ASSETS:` error as its cause.
-Loaders are injected only in code: `createAssetsPlugin({ loaders })`.
+Loaders are injected in code with `createAssetsPlugin({ loaders })`, or registered by an extension plugin (see Extending).
+
+## Extending
+
+A plugin adds a loader for a kind through `assets:extension`: it names `@gwenjs/assets` in
+`requires.plugins` with `extensionApi: { major: 1, minor: 0 }`, imports only
+`@gwenjs/assets/extension`, and registers `{ kind, load(url) }` in `loaders`. The API page has a
+complete example.

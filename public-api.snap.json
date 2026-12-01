@@ -12,6 +12,7 @@
       "AssetHandle",
       "AssetLoaders",
       "AssetsErrorCode",
+      "AssetsExtensionService",
       "AssetsModuleOptions",
       "AssetsOptions",
       "AssetsOptionsInput"
@@ -22,5 +23,15 @@
       "default"
     ],
     "types": []
+  },
+  "./extension": {
+    "values": [
+      "ASSETS_EXTENSION_API",
+      "ASSETS_PLUGIN_NAME"
+    ],
+    "types": [
+      "AssetKindLoader",
+      "AssetsExtensionService"
+    ]
   }
 }

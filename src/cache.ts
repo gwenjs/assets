@@ -1,7 +1,10 @@
 import { createEngineLocal } from "@gwenjs/core";
 import type { AssetKind, AssetRef } from "@gwenjs/schema";
 import { AssetsErrorCodes, GwenAssetsError } from "./errors.js";
-import { loaderFor, noLoader, wrapLoaderError } from "./loaders.js";
+import { createExtensionRegistry } from "@gwenjs/kit/plugin";
+import type { ExtensionRegistry } from "@gwenjs/kit/plugin";
+import type { AssetKindLoader } from "./extension.js";
+import { defaultLoaders, loaderFor, noLoader, wrapLoaderError } from "./loaders.js";
 import type { AssetLoaders } from "./types.js";
 
 interface Entry {
@@ -11,6 +14,9 @@ interface Entry {
   value: unknown;
 }
 
+/** Name of the loader registry (diagnostic label). */
+export const LOADERS = "assets:loaders";
+
 /** Closes an `ImageBitmap`. An `HTMLImageElement` from a custom loader has no `close`: nothing to do. */
 function release(kind: AssetKind, value: unknown): void {
   if (kind !== "image" || typeof value !== "object" || value === null) return;
@@ -19,7 +25,10 @@ function release(kind: AssetKind, value: unknown): void {
 
 /** The loaded assets of one engine, and the loaders that fill them. */
 export class AssetCache {
+  /** The loaders the game injected, by built-in kind. They win over every registration. */
   loaders: Partial<AssetLoaders> = {};
+  /** The loaders extensions registered on this engine. The plugin `setup` replaces it, so it starts empty on every install. */
+  registry: ExtensionRegistry<AssetKindLoader> = createExtensionRegistry({ name: LOADERS });
   private readonly entries = new Map<string, Entry>();
 
   isReady(key: string): boolean {
@@ -67,8 +76,21 @@ export class AssetCache {
     for (const entry of entries) if (entry.ready) release(entry.kind, entry.value);
   }
 
+  /** Injected loader, else the last registered one of `kind`, else the default. */
+  private loaderOf(kind: AssetKind): ((url: string) => Promise<unknown>) | undefined {
+    const injected = loaderFor(this.loaders, kind);
+    if (injected !== undefined) return injected;
+    const last: { item?: AssetKindLoader } = {};
+    this.registry.forEach((item) => {
+      if (item.kind === kind) last.item = item;
+    });
+    const registered = last.item;
+    if (registered !== undefined) return (url) => registered.load(url);
+    return loaderFor(defaultLoaders, kind);
+  }
+
   private async invoke(ref: AssetRef): Promise<unknown> {
-    const loader = loaderFor(this.loaders, ref.kind);
+    const loader = this.loaderOf(ref.kind);
     if (loader === undefined) throw noLoader(ref.kind, ref.url);
     try {
       return await loader(ref.url);
