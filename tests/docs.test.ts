@@ -107,3 +107,14 @@ describe("README", () => {
     expect(text.toLowerCase()).not.toContain("inert");
   });
 });
+
+describe("install line", () => {
+  it.each(["README.md", "docs/guide/getting-started.md", "docs/fr/guide/getting-started.md"])(
+    "%s installs the npm package @gwenjs/assets, not the unrelated npm package assets",
+    (file) => {
+      const text = readText(file);
+      expect(text).toContain("gwen add @gwenjs/assets");
+      expect(text).not.toMatch(/gwen add assets\b/);
+    },
+  );
+});
