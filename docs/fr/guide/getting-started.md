@@ -1,7 +1,7 @@
 # Démarrage
 
 ```sh
-gwen add assets
+gwen add @gwenjs/assets
 ```
 
 Déclarez dans la factory d'une scène les assets dont elle a besoin. Ils se chargent pendant le préchargement de la scène : chaque handle est prêt quand `onEnter` s'exécute.

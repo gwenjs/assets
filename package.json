@@ -50,10 +50,12 @@
     "@gwenjs/schema": "^0.1.1"
   },
   "devDependencies": {
-    "@gwenjs/core": "1.0.0-integration.20261201082923.gd69acf0",
-    "@gwenjs/kit": "1.0.0-integration.20261201082923.gd69acf0",
-    "@gwenjs/plugin-conformance": "1.0.0-integration.20261201082923.gd69acf0",
-    "@gwenjs/schema": "1.0.0-integration.20261201082923.gd69acf0",
+    "@gwenjs/app": "1.0.0-integration.20261202011057.g0dd7f95",
+    "@gwenjs/core": "1.0.0-integration.20261202011057.g0dd7f95",
+    "@gwenjs/kit": "1.0.0-integration.20261202011057.g0dd7f95",
+    "@gwenjs/plugin-conformance": "1.0.0-integration.20261202011057.g0dd7f95",
+    "@gwenjs/schema": "1.0.0-integration.20261202011057.g0dd7f95",
+    "@gwenjs/vite": "1.0.0-integration.20261202011057.g0dd7f95",
     "@types/node": "^25.6.0",
     "oxfmt": "^0.36.0",
     "oxlint": "^1.51.0",
