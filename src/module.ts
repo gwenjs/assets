@@ -8,7 +8,7 @@ export default defineGwenModule<AssetsModuleOptions>({
       src: "@gwenjs/assets",
       export: "createAssetsPlugin",
       name: "@gwenjs/assets",
-      provides: ["assets"],
+      provides: ["assets", "assets:extension"],
       options,
     });
     kit.addAutoImports([

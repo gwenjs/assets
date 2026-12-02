@@ -4,8 +4,10 @@ import { expectTypeOf, test } from "vitest";
 import { defineAsset } from "../../src/asset-ref.js";
 import type { createAssetsPlugin } from "../../src/plugin.js";
 
-test("assets is the only provided key and its type is the schema contract", () => {
-  expectTypeOf<GwenPluginProvidedKeys<typeof createAssetsPlugin>>().toEqualTypeOf<"assets">();
+test("the plugin provides assets and assets:extension, and assets is the schema contract", () => {
+  expectTypeOf<GwenPluginProvidedKeys<typeof createAssetsPlugin>>().toEqualTypeOf<
+    "assets" | "assets:extension"
+  >();
   expectTypeOf<GwenProvides["assets"]>().toEqualTypeOf<AssetsService>();
 });
 

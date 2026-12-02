@@ -65,10 +65,18 @@ describe("repository shape", () => {
     expect(new Set(stack.map((name) => dev[name])).size).toBe(1);
   });
 
-  it("gwen manifest declares a plugin that provides assets", () => {
+  it("gwen manifest declares a plugin that provides assets and assets:extension", () => {
     const gwen = readJson("package.json").gwen;
     expect(isRecord(gwen) ? gwen.type : undefined).toBe("plugin");
-    expect(isRecord(gwen) ? gwen.provides : undefined).toEqual(["assets"]);
+    expect(isRecord(gwen) ? gwen.provides : undefined).toEqual(["assets", "assets:extension"]);
+  });
+
+  it("exports ./extension and the gwen manifest names the hook namespace assets", () => {
+    const manifest = readJson("package.json");
+    const exportsField = manifest.exports;
+    expect(isRecord(exportsField) ? Object.keys(exportsField) : []).toContain("./extension");
+    const gwen = manifest.gwen;
+    expect(isRecord(gwen) ? gwen.hookNamespace : undefined).toBe("assets");
   });
 
   it("LICENSE, README.md and oxlint.json exist", () => {

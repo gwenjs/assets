@@ -1,13 +1,13 @@
 import { onCleanup, useEngine } from "@gwenjs/core";
-import { definePlugin } from "@gwenjs/kit/plugin";
+import { createExtensionRegistry, definePlugin } from "@gwenjs/kit/plugin";
 import type { GwenConfigIssue } from "@gwenjs/schema";
 import "./augment.js";
-import { cacheLocal } from "./cache.js";
-import { defaultLoaders } from "./loaders.js";
+import { cacheLocal, LOADERS } from "./cache.js";
+import { ASSETS_EXTENSION_API, ASSETS_PLUGIN_NAME, type AssetKindLoader } from "./extension.js";
 import { createAssetsService } from "./service.js";
-import type { AssetLoaders, AssetsOptions } from "./types.js";
+import type { AssetsOptions } from "./types.js";
 
-const OWNER = "@gwenjs/assets";
+const OWNER = ASSETS_PLUGIN_NAME;
 const KINDS = ["json", "image", "audio"] as const;
 const DEFAULTS: AssetsOptions = { loaders: Object.freeze({}) };
 
@@ -45,24 +45,29 @@ function validate(options: Readonly<AssetsOptions>): readonly GwenConfigIssue[] 
   return issues;
 }
 
-/** The injected loaders on top of the defaults. A loader set to `undefined` keeps the default. */
-function resolveLoaders(injected: Partial<AssetLoaders>): AssetLoaders {
-  return {
-    json: injected.json ?? defaultLoaders.json,
-    image: injected.image ?? defaultLoaders.image,
-    audio: injected.audio ?? defaultLoaders.audio,
-  };
-}
-
-/** Assets plugin: one cache per engine, one `assets` service. */
+/** Assets plugin: one cache per engine, provides the `assets` and `assets:extension` services. */
 export const createAssetsPlugin = definePlugin(
-  { provides: ["assets"], options: { defaults: DEFAULTS, validate } },
+  {
+    provides: ["assets", "assets:extension"],
+    extensionApi: ASSETS_EXTENSION_API,
+    options: { defaults: DEFAULTS, validate },
+  },
   (options) => ({
     name: OWNER,
     setup(engine) {
       const host = useEngine("createAssetsPlugin");
-      cacheLocal.get(host).loaders = resolveLoaders(options.loaders);
+      const cache = cacheLocal.get(host);
+      const loaders = createExtensionRegistry<AssetKindLoader>({ name: LOADERS });
+      cache.loaders = options.loaders;
+      cache.registry = loaders;
       engine.provide("assets", createAssetsService(host));
+      engine.provide("assets:extension", {
+        extensionApi: ASSETS_EXTENSION_API,
+        get registrations() {
+          return loaders.size;
+        },
+        loaders,
+      });
       onCleanup(() => cacheLocal.peek(host)?.clear());
     },
   }),

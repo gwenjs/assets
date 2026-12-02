@@ -39,6 +39,11 @@ describe("module", () => {
     expect(plugins[0]).not.toHaveProperty("setup");
   });
 
+  it("the module declaration provides assets and assets:extension", async () => {
+    const { plugins } = await runModule();
+    expect(plugins[0]?.provides).toEqual(["assets", "assets:extension"]);
+  });
+
   it("the module auto-imports defineAsset and useAsset from @gwenjs/assets", async () => {
     const { imports } = await runModule();
     expect(imports.map((entry) => `${entry.name} from ${entry.from}`).sort()).toEqual([
