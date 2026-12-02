@@ -1,7 +1,7 @@
 # Getting started
 
 ```sh
-gwen add assets
+gwen add @gwenjs/assets
 ```
 
 Declare the assets a scene needs in its factory. They load during the scene preload, so every handle is ready when `onEnter` runs.

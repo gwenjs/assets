@@ -3,7 +3,7 @@
 Typed asset references loaded during the scene preload, cached per engine.
 
 ```sh
-gwen add assets
+gwen add @gwenjs/assets
 ```
 
 ## Peers
