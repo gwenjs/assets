@@ -115,4 +115,28 @@ describe("repository shape", () => {
   it("the VitePress base is /assets/", () => {
     expect(readText("docs/.vitepress/config.ts")).toContain('base: "/assets/"');
   });
+
+  // These three tests read the workflow text. They do not prove the GitHub run.
+  it("the docs workflow installs without the @gwenjs stack pins", () => {
+    const docs = readText(".github/workflows/deploy-docs.yml");
+    const install = "pnpm install --no-frozen-lockfile --ignore-scripts";
+    expect(docs).not.toContain("setup-node-pnpm");
+    expect(docs).toContain('startswith("@gwenjs/")');
+    expect(docs).toContain(install);
+    expect(docs.indexOf('startswith("@gwenjs/")')).toBeLessThan(docs.indexOf(install));
+    expect(docs.indexOf(install)).toBeLessThan(docs.indexOf("pnpm docs:build"));
+  });
+
+  it("the docs workflow builds on pull requests to main and deploys only off them", () => {
+    const docs = readText(".github/workflows/deploy-docs.yml");
+    expect(docs).toMatch(/pull_request:\s*\n\s*branches:\s*\[main\]/);
+    expect(docs).toContain("if: github.event_name != 'pull_request'");
+  });
+
+  it("the docs workflow keeps pull request runs out of the pages concurrency group", () => {
+    const docs = readText(".github/workflows/deploy-docs.yml");
+    expect(docs).toContain(
+      "group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.number) || 'pages' }}",
+    );
+  });
 });
