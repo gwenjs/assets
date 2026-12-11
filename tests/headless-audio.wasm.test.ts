@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { defineScene, onEnter } from "@gwenjs/core/scene";
+import { defineScene, onEnter } from "#gwen/scene";
 import { defineAsset, useAsset } from "../src/index.js";
 import { releaseAll, SilentAudioBuffer, startServer } from "./support/assets.js";
 import { disposeRigs, look, openSceneRig } from "./support/scenes.js";

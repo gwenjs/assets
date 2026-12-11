@@ -1,3 +1,3 @@
-import { defineScene } from "@gwenjs/core/scene";
+import { defineScene } from "#gwen/scene";
 
 export const Main = defineScene("main", () => {});

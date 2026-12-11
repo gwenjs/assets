@@ -1,4 +1,4 @@
-import { onCleanup, useEngine } from "@gwenjs/core";
+import { onCleanup, useEngine } from "#gwen/core";
 import { createExtensionRegistry, definePlugin } from "@gwenjs/kit/plugin";
 import type { GwenConfigIssue } from "@gwenjs/schema";
 import "./augment.js";

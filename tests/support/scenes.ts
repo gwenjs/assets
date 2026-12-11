@@ -1,6 +1,6 @@
-import type { GwenEngine } from "@gwenjs/core";
-import { defineScene, defineSceneRouter, useSceneRouter } from "@gwenjs/core/scene";
-import type { SceneInput } from "@gwenjs/core/scene";
+import type { GwenEngine } from "#gwen/core";
+import { defineScene, defineSceneRouter, useSceneRouter } from "#gwen/scene";
+import type { SceneInput } from "#gwen/scene";
 import { createRealEngine } from "@gwenjs/core/testing";
 import type { RealEngineHandle } from "@gwenjs/core/testing";
 import type { AssetKind, AssetValue, GwenErrorPayload } from "@gwenjs/schema";

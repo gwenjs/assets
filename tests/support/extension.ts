@@ -1,5 +1,6 @@
-import { onCleanup } from "@gwenjs/core";
-import type { GwenEngine, GwenPlugin } from "@gwenjs/core";
+import { onCleanup } from "#gwen/core";
+import type { GwenEngine } from "#gwen/core";
+import type { GwenPlugin } from "@gwenjs/schema";
 import { definePlugin } from "@gwenjs/kit/plugin";
 import { expect } from "vitest";
 import type { AssetKindLoader, AssetsExtensionService } from "../../src/extension.js";

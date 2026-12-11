@@ -1,4 +1,4 @@
-import { defineScene, onEnter } from "@gwenjs/core/scene";
+import { defineScene, onEnter } from "#gwen/scene";
 import { afterEach, describe, expect, it } from "vitest";
 import { defineAsset, useAsset } from "../../src/index.js";
 import { extensionOf, loaderExtension, stubLoader } from "../support/extension.js";

@@ -1,4 +1,4 @@
-import { onCleanup } from "@gwenjs/core";
+import { onCleanup } from "#gwen/core";
 import { definePlugin } from "@gwenjs/kit/plugin";
 import { afterEach, describe, expect, it } from "vitest";
 import { ASSETS_PLUGIN_NAME } from "../../src/extension.js";

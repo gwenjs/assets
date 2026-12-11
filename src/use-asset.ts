@@ -1,6 +1,6 @@
-import { useEngine } from "@gwenjs/core";
-import { onPreload } from "@gwenjs/core/scene";
-import { useService } from "@gwenjs/core/system";
+import { useEngine } from "#gwen/core";
+import { onPreload } from "#gwen/scene";
+import { useService } from "#gwen/system";
 import { GwenContextError, tryUseEngine } from "@gwenjs/kit";
 import type { AssetKind, AssetRef, AssetValue } from "@gwenjs/schema";
 import { cacheLocal } from "./cache.js";
