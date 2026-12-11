@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { isRecord, readJson, readText, root, section } from "./support/repo.js";
+import { isRecord, readJson, readText, root, section, sourceFiles } from "./support/repo.js";
 
 const CORE_RANGE = "^1.0.0-alpha.0";
 const SCHEMA_RANGE = "^0.1.1";
@@ -99,10 +99,54 @@ describe("repository shape", () => {
     expect(ci).toContain("gwenjs/gwen/.github/workflows/plugin-conformance.yml@");
   });
 
-  it("vitest.config.ts defines __GWEN_DEV__ and aliases nothing", () => {
-    const config = readText("vitest.config.ts");
-    expect(config).toContain("__GWEN_DEV__");
-    expect(config).not.toMatch(/alias/);
+  it("vitest configs define __GWEN_DEV__ and alias only the #gwen entries, with engineEntryAliases", () => {
+    for (const file of ["vitest.config.ts", "vitest.wasm.config.ts"]) {
+      const config = readText(file);
+      expect(config, file).toContain("__GWEN_DEV__");
+      expect(config, file).toMatch(/import \{ engineEntryAliases \} from "@gwenjs\/vite"/);
+      const aliases = [...config.matchAll(/\balias\b\s*:\s*([^,}\n]*)/g)].map((m) => m[1]?.trim());
+      expect(aliases.length, file).toBeGreaterThan(0);
+      expect(
+        aliases.filter((value) => value !== "engineEntryAliases()"),
+        file,
+      ).toEqual([]);
+    }
+  });
+
+  it("the library build resolves the #gwen entries with engineEntryAliases", () => {
+    const config = readText("vite.config.ts");
+    expect(config).toMatch(/import \{ engineEntryAliases \} from "@gwenjs\/vite"/);
+    expect(config).toMatch(/alias:\s*engineEntryAliases\(\)/);
+  });
+
+  it("the manifest has no imports field and @gwenjs/core stays out of dependencies", () => {
+    const manifest = readJson("package.json");
+    expect(manifest).not.toHaveProperty("imports");
+    expect(Object.keys(section(manifest, "dependencies"))).not.toContain("@gwenjs/core");
+    expect(section(manifest, "devDependencies")["@gwenjs/core"] ?? "undefined").toMatch(STACK_PIN);
+  });
+
+  it("src and tests import the core only through #gwen entries, the schema, core/testing and core/node", () => {
+    const offenders: string[] = [];
+    for (const file of sourceFiles(["src", "tests"])) {
+      for (const match of readText(file).matchAll(
+        /^(?:import|export)\b[^;]*?\bfrom\s+["'](@gwenjs\/core(?:\/[^"']*)?)["']/gm,
+      )) {
+        const specifier = match[1];
+        const testOnly = specifier === "@gwenjs/core/testing" || specifier === "@gwenjs/core/node";
+        if (testOnly && file.startsWith("tests/")) continue;
+        offenders.push(`${file}: ${specifier}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  it("the editor types of the #gwen entries come from @gwenjs/vite/virtual in every tsconfig", () => {
+    for (const file of ["tsconfig.json", "tsconfig.test.json"]) {
+      const options = readJson(file).compilerOptions;
+      const types = isRecord(options) ? options.types : undefined;
+      expect(Array.isArray(types) ? types : [], file).toContain("@gwenjs/vite/virtual");
+    }
   });
 
   it("release-please manages the root package", () => {
