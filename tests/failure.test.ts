@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defineScene, onEnter, onExit, useSystem } from "@gwenjs/core/scene";
-import { defineSystem, onUpdate } from "@gwenjs/core/system";
+import { defineScene, onEnter, onExit, useSystem } from "#gwen/scene";
+import { defineSystem, onUpdate } from "#gwen/system";
 import { defineAsset, GwenAssetsError, useAsset } from "../src/index.js";
 import { deferred, FakeBitmap, releaseAll, startServer } from "./support/assets.js";
 import { disposeRigs, openSceneRig } from "./support/scenes.js";

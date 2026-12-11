@@ -1,4 +1,4 @@
-import { createEngineLocal } from "@gwenjs/core";
+import { createEngineLocal } from "#gwen/core";
 import type { AssetKind, AssetRef } from "@gwenjs/schema";
 import { AssetsErrorCodes, GwenAssetsError } from "./errors.js";
 import { createExtensionRegistry } from "@gwenjs/kit/plugin";

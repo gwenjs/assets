@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defineScene, onEnter } from "@gwenjs/core/scene";
+import { defineScene, onEnter } from "#gwen/scene";
 import type { AssetKind, AssetRef } from "@gwenjs/schema";
 import type { AssetHandle } from "../src/index.js";
 import { defineAsset, useAsset } from "../src/index.js";

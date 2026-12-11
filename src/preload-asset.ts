@@ -1,4 +1,4 @@
-import type { GwenEngine } from "@gwenjs/core";
+import type { GwenEngine } from "#gwen/core";
 import type { AssetKind, AssetRef, AssetValue } from "@gwenjs/schema";
 import { cacheLocal } from "./cache.js";
 
