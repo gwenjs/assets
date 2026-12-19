@@ -6,5 +6,5 @@
     "types": ["node", "@gwenjs/vite/virtual"]
   },
   "include": ["src", "tests", "vitest.config.ts", "vitest.wasm.config.ts", "vite.config.ts"],
-  "exclude": ["tests/fixtures/app-use-asset-*"]
+  "exclude": ["tests/fixtures/app-use-asset-*", "tests/fixtures/app-release-invalid"]
 }

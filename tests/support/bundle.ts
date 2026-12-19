@@ -21,7 +21,10 @@ export type Fixture =
   | "app-with-assets"
   | "app-use-asset-import"
   | "app-use-asset-auto"
-  | "app-use-asset-off";
+  | "app-use-asset-off"
+  | "app-release-scene"
+  | "app-release-default"
+  | "app-release-invalid";
 
 /** A production build of a fixture: the text of every `.js` chunk by file name, and the feature values `gwen:features` decided. */
 export interface FixtureBuild {
