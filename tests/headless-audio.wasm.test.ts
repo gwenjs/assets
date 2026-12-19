@@ -18,14 +18,11 @@ describe("audio in a headless host", () => {
       useAsset(defineAsset("audio", url));
     });
     const rig = await openSceneRig();
-    const outcome = await rig
-      .routerFor(scene)
-      .send("GO")
-      .then(
-        () => ({ resolved: true as const }),
-        (error: unknown) => ({ resolved: false as const, error }),
-      );
-    expect(outcome.resolved, "send() rejects").toBe(false);
+    const outcome = await rig.enter(scene).then(
+      () => ({ resolved: true as const }),
+      (error: unknown) => ({ resolved: false as const, error }),
+    );
+    expect(outcome.resolved, "the navigation rejects").toBe(false);
     const error = outcome.resolved ? undefined : outcome.error;
     expect(error).toMatchObject({ code: "CORE:SCENE_PRELOAD_FAILED" });
     const cause = error instanceof Error ? error.cause : undefined;
@@ -42,7 +39,7 @@ describe("audio in a headless host", () => {
       });
     });
     const rig = await openSceneRig({ audio: async () => buffer });
-    await rig.routerFor(scene).send("GO");
+    await rig.enter(scene);
     expect(seen).toEqual([{ ready: true, value: buffer }]);
   });
 });

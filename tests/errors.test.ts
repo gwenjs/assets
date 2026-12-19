@@ -18,9 +18,10 @@ describe("GwenAssetsError", () => {
     expect(error.hint === undefined).toBe(!__GWEN_DEV__);
   });
 
-  it("lists exactly the four ASSETS: codes", () => {
+  it("lists exactly the five ASSETS: codes", () => {
     expect(Object.values(AssetsErrorCodes).sort()).toEqual([
       "ASSETS:DECODE_FAILED",
+      "ASSETS:FEATURE_DISABLED",
       "ASSETS:LOADER_UNAVAILABLE",
       "ASSETS:LOAD_FAILED",
       "ASSETS:NOT_LOADED",

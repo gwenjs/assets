@@ -8,14 +8,15 @@ import { disposeRigs, look, openSceneRig } from "./support/scenes.js";
 
 afterEach(disposeRigs);
 
-/** A scene that calls `useAsset(ref)`; `handles()` are the handles its factory made. */
+/** A scene that calls `useAsset(ref)`; `handles()` are the handles its factory runs made, each run on its own engine. */
 function sceneUsing(name: string, ...refs: AssetRef<AssetKind>[]) {
   const made: AssetHandle<AssetKind>[] = [];
   const entered: boolean[][] = [];
   const scene = defineScene(name, () => {
-    for (const ref of refs) made.push(useAsset(ref));
+    const mine = refs.map((ref) => useAsset(ref));
+    made.push(...mine);
     onEnter(() => {
-      entered.push(made.map((handle) => handle.ready));
+      entered.push(mine.map((handle) => handle.ready));
     });
   });
   return { scene, handles: () => made, entered };
@@ -48,8 +49,7 @@ describe("useAsset", () => {
       audio: async () => audio,
       json: async () => body,
     });
-    const nav = rig.routerFor(scene);
-    await nav.send("GO");
+    await rig.enter(scene);
     expect(values).toEqual([
       { ready: true, value: bitmap },
       { ready: true, value: audio },
@@ -71,7 +71,7 @@ describe("useAsset", () => {
         return gates[index]?.promise ?? Promise.reject(new Error(`unexpected ${url}`));
       },
     });
-    const pending = rig.routerFor(scene.scene).send("GO");
+    const pending = rig.enter(scene.scene);
     try {
       await settle();
       expect(rig.progress).toEqual([0]);
@@ -93,9 +93,9 @@ describe("useAsset", () => {
     const first = sceneUsing("first", ref);
     const second = sceneUsing("second", ref);
     const rig = await openSceneRig({ json });
-    const nav = rig.routerFor(first.scene, second.scene);
-    await nav.send("GO");
-    await nav.send("GO");
+    const nav = await rig.start([first.scene, second.scene]);
+    await nav.replace("first");
+    await nav.replace("second");
     expect(first.entered).toEqual([[true]]);
     expect(second.entered).toEqual([[true]]);
     expect(json).toHaveBeenCalledTimes(1);
@@ -107,9 +107,8 @@ describe("useAsset", () => {
     const json = vi.fn(async () => ({ fresh: Symbol("per load") }));
     const used = sceneUsing("game", ref);
     const [one, two] = [await openSceneRig({ json }), await openSceneRig({ json })];
-    const navs = [one.routerFor(used.scene), two.routerFor(used.scene)];
-    await navs[0]?.send("GO");
-    await navs[1]?.send("GO");
+    await one.enter(used.scene);
+    await two.enter(used.scene);
     const [handle] = used.handles();
     expect(json).toHaveBeenCalledTimes(2);
     expect(used.entered).toEqual([[true], [true]]);
@@ -122,14 +121,17 @@ describe("useAsset", () => {
   it("value before preload throws ASSETS:NOT_LOADED and the same handle reads the value after", async () => {
     const ref = defineAsset("json", "/a.json");
     const used = sceneUsing("game", ref);
-    const rig = await openSceneRig({ json: async () => ({ ok: true }) });
-    const nav = rig.routerFor(used.scene);
+    const gate = deferred<unknown>();
+    const rig = await openSceneRig({ json: () => gate.promise });
+    const pending = rig.enter(used.scene);
+    await settle();
     const [handle] = used.handles();
     expect(rig.engine.run(() => handle?.ready)).toBe(false);
     expect(() => rig.engine.run(() => handle?.value)).toThrowError(
       expect.objectContaining({ code: "ASSETS:NOT_LOADED", kind: "json", url: "/a.json" }),
     );
-    await nav.send("GO");
+    gate.resolve({ ok: true });
+    await pending;
     expect(rig.engine.run(() => handle?.ready)).toBe(true);
     expect(rig.engine.run(() => handle?.value)).toEqual({ ok: true });
   });
@@ -139,7 +141,7 @@ describe("useAsset", () => {
     const json = vi.fn(async () => ({ once: true }));
     const used = sceneUsing("game", ref, ref);
     const rig = await openSceneRig({ json });
-    await rig.routerFor(used.scene).send("GO");
+    await rig.enter(used.scene);
     const [a, b] = used.handles();
     expect(a === b).toBe(false);
     expect(rig.engine.run(() => [a?.ready, b?.ready])).toEqual([true, true]);
@@ -152,7 +154,7 @@ describe("useAsset", () => {
   it("value with no engine current throws CORE:OUTSIDE_ENGINE_CONTEXT naming AssetHandle.value", async () => {
     const used = sceneUsing("game", defineAsset("json", "/a.json"));
     const rig = await openSceneRig({ json: async () => 1 });
-    await rig.routerFor(used.scene).send("GO");
+    await rig.enter(used.scene);
     const [handle] = used.handles();
     expect(rig.engine.run(() => handle?.ready)).toBe(true);
     expect(() => handle?.value).toThrowError(
@@ -166,7 +168,7 @@ describe("useAsset", () => {
   it("ready is false with no engine current", async () => {
     const used = sceneUsing("game", defineAsset("json", "/a.json"));
     const rig = await openSceneRig({ json: async () => 1 });
-    await rig.routerFor(used.scene).send("GO");
+    await rig.enter(used.scene);
     const [handle] = used.handles();
     expect(rig.engine.run(() => handle?.ready)).toBe(true);
     expect(handle?.ready).toBe(false);
