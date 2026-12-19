@@ -15,7 +15,8 @@
       "AssetsExtensionService",
       "AssetsModuleOptions",
       "AssetsOptions",
-      "AssetsOptionsInput"
+      "AssetsOptionsInput",
+      "AssetsRelease"
     ]
   },
   "./module": {

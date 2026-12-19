@@ -18,7 +18,7 @@ gwen add @gwenjs/assets
 
 `createAssetsPlugin`, `defineAsset`, `useAsset`, `preloadAsset`, `AssetsErrorCodes`,
 `GwenAssetsError`; types `AssetHandle`, `AssetLoaders`, `AssetsErrorCode`, `AssetsModuleOptions`,
-`AssetsOptions`, `AssetsOptionsInput`, `AssetsExtensionService` (re-exported so that the root `.d.ts` is self-contained). The `./module` entry exports `default`. The `./extension` entry
+`AssetsOptions`, `AssetsOptionsInput`, `AssetsRelease`, `AssetsExtensionService` (re-exported so that the root `.d.ts` is self-contained). The `./module` entry exports `default`. The `./extension` entry
 exports `ASSETS_EXTENSION_API`, `ASSETS_PLUGIN_NAME` and the types `AssetKindLoader`,
 `AssetsExtensionService`.
 

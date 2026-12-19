@@ -58,6 +58,15 @@ Les loaders sont des fonctions : ils ne peuvent pas venir de `gwen.config.ts`. A
 
 `stop()` et `unuse` vident le cache et appellent `close()` sur chaque `ImageBitmap` en cache.
 
+## Libération par scène
+
+```ts
+defineScene("level-1", factory, { assets: "release" }); // ou "keep", le défaut
+// gwen.config.ts : assets: { release: "release" } est le défaut des scènes sans l'option
+```
+
+`AssetsRelease` vaut `"keep" | "release"`. Une scène tient chaque asset de ses `useAsset` tant qu'elle est active ou endormie (`keepAlive`). À la fin d'une navigation, un asset qu'aucune scène ne tient est libéré (`close()` sur un `ImageBitmap`) si toutes les scènes qui l'ont tenu sont `release` ; l'entrée suivante le recharge. Une scène `keep` le garde jusqu'à l'arrêt du moteur. `preloadAsset` le garde aussi. Une navigation échouée ne libère rien de la scène où elle revient. La feature de build `assetsRelease` n'est active que si une scène ou le défaut du module met `"release"` : un jeu sans elle n'en a aucun octet. Toute autre valeur de `assets.release` fait échouer le build avec `APP:CONFIG_INVALID`.
+
 ## AssetsService
 
 `engine.inject("assets")` retourne `{ has(ref), get(ref) }`. `has` vaut `false` tant que l'asset n'est pas chargé. `get` lève `ASSETS:NOT_LOADED` au lieu de retourner `undefined`. Les autres plugins, comme l'audio, lisent les assets par ce contrat.
