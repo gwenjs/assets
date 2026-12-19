@@ -44,7 +44,7 @@ Lisez `value` dans `onEnter`, dans un système ou dans un acteur, là où le mot
 
 Une scène qui appelle `useAsset` trois fois lance trois chargements en parallèle. Une même ref utilisée par deux scènes, ou deux fois dans une scène, se charge une fois par moteur. Deux moteurs ne partagent jamais de cache.
 
-Si un chargement échoue, la transition est rejetée avec `CORE:SCENE_PRELOAD_FAILED`. La `cause` est la `GwenAssetsError` de l'asset : elle porte `kind` et `url`. La scène précédente continue de tourner. L'entrée en échec est retirée : le prochain `send()` la retente. Les assets déjà chargés restent en cache. Ce paquet n'écrit jamais dans `engine.errors` : le cœur émet son propre avertissement pour la transition échouée.
+Si un chargement échoue, la transition est rejetée avec `CORE:SCENE_PRELOAD_FAILED`. La `cause` est la `GwenAssetsError` de l'asset : elle porte `kind` et `url`. La scène précédente continue de tourner. L'entrée en échec est retirée : la prochaine navigation vers la scène la retente. Les assets déjà chargés restent en cache. Ce paquet n'écrit jamais dans `engine.errors` : le cœur émet son propre avertissement pour la transition échouée.
 
 ## createAssetsPlugin
 
