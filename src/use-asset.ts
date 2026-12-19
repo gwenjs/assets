@@ -26,6 +26,14 @@ function read(ref: AssetRef): unknown {
  * Scene factory only: the engine is read when the preload runs, never when the factory runs.
  */
 export function useAsset<K extends AssetKind>(ref: AssetRef<K>): AssetHandle<K> {
+  const preload = typeof __GWEN_SCENE_PRELOAD__ !== "undefined" ? __GWEN_SCENE_PRELOAD__ : true;
+  if (__GWEN_DEV__ && !preload) {
+    throw new GwenAssetsError(
+      AssetsErrorCodes.FEATURE_DISABLED,
+      'useAsset() needs the build feature "scenePreload", which is off in this build.',
+      { kind: ref.kind, url: ref.url, composable: "useAsset" },
+    );
+  }
   try {
     onPreload(async (event) => {
       const engine = useEngine("useAsset");

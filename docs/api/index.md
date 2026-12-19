@@ -44,7 +44,7 @@ Read `value` in `onEnter`, in a system or in an actor, where the engine is curre
 
 A scene that calls `useAsset` three times starts three loads in parallel. The same ref used by two scenes, or twice in one scene, is loaded once per engine. Two engines never share a cache.
 
-If one load fails, the transition is rejected with `CORE:SCENE_PRELOAD_FAILED`. The `cause` is the `GwenAssetsError` of the asset: it carries `kind` and `url`. The previous scene keeps running. The failed entry is removed, so the next `send()` retries it. Assets that loaded stay cached. This package never writes to `engine.errors`: core emits its own warning for the failed transition.
+If one load fails, the transition is rejected with `CORE:SCENE_PRELOAD_FAILED`. The `cause` is the `GwenAssetsError` of the asset: it carries `kind` and `url`. The previous scene keeps running. The failed entry is removed, so the next navigation to the scene retries it. Assets that loaded stay cached. This package never writes to `engine.errors`: core emits its own warning for the failed transition.
 
 ## createAssetsPlugin
 
