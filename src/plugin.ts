@@ -1,9 +1,10 @@
 import { onCleanup, useEngine } from "#gwen/core";
+import { featureDisabled } from "@gwenjs/kit";
 import { createExtensionRegistry, definePlugin } from "@gwenjs/kit/plugin";
 import type { GwenConfigIssue } from "@gwenjs/schema";
-import "./augment.js";
 import { cacheLocal, LOADERS } from "./cache.js";
 import { ASSETS_EXTENSION_API, ASSETS_PLUGIN_NAME, type AssetKindLoader } from "./extension.js";
+import { RELEASE, watchRelease } from "./release.js";
 import { createAssetsService } from "./service.js";
 import type { AssetsOptions } from "./types.js";
 
@@ -69,6 +70,10 @@ export const createAssetsPlugin = definePlugin(
         loaders,
       });
       onCleanup(() => cacheLocal.peek(host)?.clear());
+      if (RELEASE) watchRelease(host, options.release);
+      else if (__GWEN_DEV__ && options.release === "release") {
+        throw featureDisabled("ASSETS", "assetsRelease", "assets.release");
+      }
     },
   }),
 );
