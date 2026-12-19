@@ -22,14 +22,25 @@ function gameUses(message: string): string[] {
 }
 
 describe("the assets module turns scenePreload on for a use of useAsset", () => {
-  it("a game that imports useAsset builds with scenePreload on and no features key", async () => {
-    const { flags } = await buildOf("app-use-asset-import");
-    expect(flags.scenePreload).toBe(true);
+  it("a game that imports useAsset builds with scenePreload on and no features key, where the same game without the use has it off", async () => {
+    const [use, noUse] = [await buildOf("app-use-asset-import"), await buildOf("app-with-assets")];
+    expect({ use: use.flags.scenePreload, noUse: noUse.flags.scenePreload }).toEqual({
+      use: true,
+      noUse: false,
+    });
   }, 60_000);
 
-  it("a game that calls useAsset through the auto-import builds with scenePreload on", async () => {
-    const { flags } = await buildOf("app-use-asset-auto");
-    expect(flags.scenePreload).toBe(true);
+  it("a game that calls useAsset through the auto-import builds with scenePreload on, where the same game without the use has it off", async () => {
+    const [use, noUse] = [await buildOf("app-use-asset-auto"), await buildOf("app-with-assets")];
+    expect({ use: use.flags.scenePreload, noUse: noUse.flags.scenePreload }).toEqual({
+      use: true,
+      noUse: false,
+    });
+  }, 60_000);
+
+  it("a game with the assets module and no use of useAsset builds with scenePreload off", async () => {
+    const { flags } = await buildOf("app-with-assets");
+    expect(flags.scenePreload).toBe(false);
   }, 60_000);
 
   it("features.scenePreload false fails the build with VITE:FEATURE_OFF on each game line that uses useAsset, not on defineAsset alone", async () => {
