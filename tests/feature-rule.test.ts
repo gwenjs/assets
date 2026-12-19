@@ -32,7 +32,7 @@ describe("the assets module turns scenePreload on for a use of useAsset", () => 
     expect(flags.scenePreload).toBe(true);
   }, 60_000);
 
-  it("features.scenePreload false fails the build with VITE:FEATURE_OFF on each game line that uses useAsset", async () => {
+  it("features.scenePreload false fails the build with VITE:FEATURE_OFF on each game line that uses useAsset, not on defineAsset alone", async () => {
     const message = await failureOf(buildOf("app-use-asset-off"));
     expect(message).toContain("VITE:FEATURE_OFF");
     expect(gameUses(message)).toEqual([
