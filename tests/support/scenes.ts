@@ -34,12 +34,22 @@ export interface SceneRig {
   advance(frames: number): Promise<void>;
 }
 
-/** A real WASM engine (light) with the scene plugin and, unless `loaders` is `false`, the assets plugin. */
-export async function openSceneRig(loaders: Partial<AssetLoaders> | false = {}): Promise<SceneRig> {
+/**
+ * A real WASM engine (light) with the scene plugin and, unless `loaders` is `false`, the assets
+ * plugin. `release` is its module default for the scene assets.
+ */
+export async function openSceneRig(
+  loaders: Partial<AssetLoaders> | false = {},
+  release?: "keep" | "release",
+): Promise<SceneRig> {
   const handle = await createRealEngine({ variant: "light", maxEntities: 64, scenes: true });
   handles.push(handle);
   const { engine } = handle;
-  if (loaders !== false) await engine.use(createAssetsPlugin({ loaders }));
+  if (loaders !== false) {
+    await engine.use(
+      createAssetsPlugin(release === undefined ? { loaders } : { loaders, release }),
+    );
+  }
   const progress: number[] = [];
   const errors: GwenErrorPayload[] = [];
   engine.hooks.hook("scene:preload:progress", (payload) => {
