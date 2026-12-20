@@ -22,17 +22,18 @@ describe("the assetsRelease feature in an app build", () => {
     });
   }, 60_000);
 
-  it('the module default release: "release" in gwen.config.ts turns it on', async () => {
+  it('the module default assets({ release: "release" }) in gwen.config.ts turns it on', async () => {
     expect(feature(await buildOf("app-release-default"))).toEqual({ flag: true, code: true });
   }, 60_000);
 
-  it("an invalid module default fails the build with APP:CONFIG_INVALID at assets.release", async () => {
+  it("an invalid module default fails the build with APP:CONFIG_INVALID at the release option of the module call", async () => {
     const outcome = await buildOf("app-release-invalid").then(
       () => "built",
       (error: unknown) => (error instanceof Error ? error.message : String(error)),
     );
     expect(outcome).toContain("APP:CONFIG_INVALID");
-    expect(outcome).toContain("assets.release");
+    // The first entry of `modules`: `assets({ release: "drop" })`.
+    expect(outcome).toContain('"modules.0.release"');
     expect(outcome).toContain('"keep" or "release"');
   }, 60_000);
 });

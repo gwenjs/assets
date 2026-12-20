@@ -62,10 +62,11 @@ Loaders are functions, so they cannot come from `gwen.config.ts`. Call `createAs
 
 ```ts
 defineScene("level-1", factory, { assets: "release" }); // or "keep", the default
-// gwen.config.ts: assets: { release: "release" } is the default of the scenes without the option
+// gwen.config.ts, with import assets from "@gwenjs/assets/module":
+// modules: [assets({ release: "release" })] is the default of the scenes without the option
 ```
 
-`AssetsRelease` is `"keep" | "release"`. A scene holds each asset its `useAsset` calls name, while it is live or asleep (`keepAlive`). Once a navigation ends, an asset that no scene holds is freed (`close()` on an `ImageBitmap`) when every scene that held it is `release`; the next entry loads it again. A `keep` scene pins the asset until the engine stops. `preloadAsset` pins it too. A failed navigation frees nothing of the scene it rolls back to. The build feature `assetsRelease` is on only when a scene or the module default sets `"release"`: a game without it has 0 byte of it. Any other value of `assets.release` fails the build with `APP:CONFIG_INVALID`.
+`AssetsRelease` is `"keep" | "release"`. A scene holds each asset its `useAsset` calls name, while it is live or asleep (`keepAlive`). Once a navigation ends, an asset that no scene holds is freed (`close()` on an `ImageBitmap`) when every scene that held it is `release`; the next entry loads it again. A `keep` scene pins the asset until the engine stops. `preloadAsset` pins it too. A failed navigation frees nothing of the scene it rolls back to. The build feature `assetsRelease` is on only when a scene or the module default sets `"release"`: a game without it has 0 byte of it. Any other value of `release` in `assets({ ... })` fails the build with `APP:CONFIG_INVALID`.
 
 ## AssetsService
 

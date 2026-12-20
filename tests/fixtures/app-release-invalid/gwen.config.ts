@@ -1,7 +1,7 @@
 import { defineConfig } from "@gwenjs/app";
+import assets from "@gwenjs/assets/module";
 
 export default defineConfig({
   mainScene: "main",
-  modules: ["@gwenjs/assets"],
-  assets: { release: "drop" },
+  modules: [assets({ release: "drop" })],
 });
