@@ -27,8 +27,8 @@ export interface AssetsOptionsInput {
 }
 
 /**
- * What `gwen.config.ts` `assets` may hold. Loaders are functions, so they are injected only by
- * calling `createAssetsPlugin({ loaders })` from code.
+ * What the call of the module may hold in `gwen.config.ts`: `modules: [assets({ release: "release" })]`.
+ * Loaders are functions, so they are injected only by calling `createAssetsPlugin({ loaders })` from code.
  */
 export interface AssetsModuleOptions {
   /** The default of the scenes that set no `assets` option. Absent: `keep`. */
@@ -46,15 +46,12 @@ export interface AssetHandle<K extends AssetKind = AssetKind> {
 
 // Inline, not in a side-effect file: `dist/types.d.ts` carries it to every program that imports the root.
 declare module "@gwenjs/schema" {
-  interface GwenModuleOptions {
-    assets?: AssetsModuleOptions;
-  }
   interface GwenSceneOptions {
-    /** `release`: an asset of the scene is freed once no live or sleeping scene holds it. Default: `assets.release` of the module, else `keep`. */
+    /** `release`: an asset of the scene is freed once no live or sleeping scene holds it. Default: the `release` option of the module call, else `keep`. */
     readonly assets?: AssetsRelease;
   }
   interface GwenFeatureRegistry {
-    /** The scene option `assets: "release"` and the module default `assets.release`. */
+    /** The scene option `assets: "release"` and the module default `assets({ release: "release" })`. */
     assetsRelease: boolean;
   }
 }
