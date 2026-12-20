@@ -1,6 +1,6 @@
 # Erreurs
 
-Toute erreur de `@gwenjs/assets` est une `GwenAssetsError`. Son `code` commence par `ASSETS:`, et elle porte le `kind` et l'`url` de l'asset. Un préchargement de scène en échec l'enveloppe : `send()` rejette avec `CORE:SCENE_PRELOAD_FAILED` et la `GwenAssetsError` en est la `cause`.
+Toute erreur de `@gwenjs/assets` est une `GwenAssetsError`. Son `code` commence par `ASSETS:`, et elle porte le `kind` et l'`url` de l'asset. Un préchargement de scène en échec l'enveloppe : la navigation (`useScenes().replace()`) rejette avec `CORE:SCENE_PRELOAD_FAILED` et la `GwenAssetsError` en est la `cause`.
 
 ## Codes
 
@@ -27,3 +27,9 @@ Exécutez là où l'API existe, ou injectez un loader avec `createAssetsPlugin({
 `AssetHandle.value` ou `AssetsService.get` a été lu avant la fin du chargement de l'asset, ou après le vidage du cache.
 
 Lisez l'asset après le préchargement de la scène, par exemple dans `onEnter`.
+
+### ASSETS:FEATURE_DISABLED {#assets-feature-disabled}
+
+Dev uniquement. `useAsset` a tourné dans un build où la fonctionnalité `scenePreload` est coupée : `features: { scenePreload: false }` dans `gwen.config.ts`. L'asset ne pourrait jamais charger. Un build de production qui utilise `useAsset` échoue plus tôt, avec `VITE:FEATURE_OFF`.
+
+Mettez `features.scenePreload = true` dans `gwen.config.ts`, ou retirez la clé : un usage de `useAsset` active la fonctionnalité.

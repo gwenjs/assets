@@ -1,4 +1,4 @@
-import { defineScene, onEnter } from "@gwenjs/core/scene";
+import { defineScene, onEnter } from "#gwen/scene";
 import { afterEach, describe, expect, it } from "vitest";
 import { defineAsset, useAsset } from "../../src/index.js";
 import { extensionOf, loaderExtension, stubLoader } from "../support/extension.js";
@@ -20,7 +20,7 @@ describe("assets extension in a scene", () => {
     extensionOf(rig.engine);
     await rig.engine.use(loaderExtension("fx-mesh", [mesh]));
     expect(extensionOf(rig.engine).registrations).toBe(1);
-    await rig.routerFor(scene).send("GO");
+    await rig.enter(scene);
     expect(seen).toEqual([{ ready: true, value: { vertices: 9 } }]);
     expect(mesh.calls).toEqual(["/hero.mesh"]);
     expect(rig.errors).toEqual([]);

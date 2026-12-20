@@ -7,21 +7,33 @@ export interface AssetLoaders {
   audio(url: string): Promise<AudioBuffer>;
 }
 
+/**
+ * What happens to the assets of a scene once it ends. `keep`: they stay cached until the engine
+ * stops. `release`: an asset is freed when no live or sleeping scene holds it.
+ */
+export type AssetsRelease = "keep" | "release";
+
 /** Resolved options of {@link createAssetsPlugin}. */
 export interface AssetsOptions {
   loaders: Partial<AssetLoaders>;
+  /** The default of the scenes that set no `assets` option. Absent: `keep`. */
+  release?: AssetsRelease;
 }
 
 /** What a caller passes to {@link createAssetsPlugin}. */
 export interface AssetsOptionsInput {
   loaders?: Partial<AssetLoaders>;
+  release?: AssetsRelease;
 }
 
 /**
- * What `gwen.config.ts` `assets` may hold. Nothing today: loaders are functions, so they are
- * injected only by calling `createAssetsPlugin({ loaders })` from code.
+ * What the call of the module may hold in `gwen.config.ts`: `modules: [assets({ release: "release" })]`.
+ * Loaders are functions, so they are injected only by calling `createAssetsPlugin({ loaders })` from code.
  */
-export type AssetsModuleOptions = Record<string, never>;
+export interface AssetsModuleOptions {
+  /** The default of the scenes that set no `assets` option. Absent: `keep`. */
+  release?: AssetsRelease;
+}
 
 /** Handle returned by {@link useAsset}. It reads the engine that is current at read time. */
 export interface AssetHandle<K extends AssetKind = AssetKind> {
@@ -30,4 +42,16 @@ export interface AssetHandle<K extends AssetKind = AssetKind> {
   readonly ready: boolean;
   /** Throws `ASSETS:NOT_LOADED` when the asset is not ready. */
   readonly value: AssetValue<K>;
+}
+
+// Inline, not in a side-effect file: `dist/types.d.ts` carries it to every program that imports the root.
+declare module "@gwenjs/schema" {
+  interface GwenSceneOptions {
+    /** `release`: an asset of the scene is freed once no live or sleeping scene holds it. Default: the `release` option of the module call, else `keep`. */
+    readonly assets?: AssetsRelease;
+  }
+  interface GwenFeatureRegistry {
+    /** The scene option `assets: "release"` and the module default `assets({ release: "release" })`. */
+    assetsRelease: boolean;
+  }
 }

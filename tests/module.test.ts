@@ -9,11 +9,11 @@ interface Recorded {
 
 /** A kit that records the plugin declarations and the auto-imports and ignores every other call. */
 function recordingKit(recorded: Recorded): GwenKit {
-  return {
-    addPlugin: (declaration) => {
+  const kit = {
+    addPlugin: (declaration: PluginDeclaration) => {
       recorded.plugins.push(declaration);
     },
-    addAutoImports: (imports) => {
+    addAutoImports: (imports: AutoImport[]) => {
       recorded.imports.push(...imports);
     },
     addVitePlugin() {},
@@ -21,7 +21,9 @@ function recordingKit(recorded: Recorded): GwenKit {
     extendViteConfig() {},
     hook() {},
     options: {},
+    useFeature(): void {},
   };
+  return kit;
 }
 
 async function runModule(): Promise<Recorded> {

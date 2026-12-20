@@ -1,20 +1,20 @@
-import type { GwenEngine } from "@gwenjs/core";
-import { defineScene, defineSceneRouter, useSceneRouter } from "@gwenjs/core/scene";
-import type { SceneInput } from "@gwenjs/core/scene";
-import { createRealEngine } from "@gwenjs/core/testing";
+import type { GwenEngine } from "#gwen/core";
+import { defineScene, useScenes } from "#gwen/scene";
+import type { SceneFactory } from "#gwen/scene";
+import { createRealEngine, startScenes } from "@gwenjs/core/testing";
 import type { RealEngineHandle } from "@gwenjs/core/testing";
-import type { AssetKind, AssetValue, GwenErrorPayload } from "@gwenjs/schema";
+import type {
+  AssetKind,
+  AssetValue,
+  GwenErrorPayload,
+  GwenSceneNavigator,
+  NavigationResult,
+} from "@gwenjs/schema";
 import type { AssetHandle, AssetLoaders } from "../../src/index.js";
 import { createAssetsPlugin } from "../../src/index.js";
 
 const handles: RealEngineHandle[] = [];
 const emptyMenu = defineScene("menu", () => {});
-
-/** The router of a two-state machine: `menu` goes to `game` on `GO`. */
-export interface Nav {
-  send(event: "GO"): Promise<void>;
-  readonly current: string;
-}
 
 /** What a scene test watches on one engine. */
 export interface SceneRig {
@@ -23,18 +23,33 @@ export interface SceneRig {
   readonly progress: number[];
   /** Every entry of `engine.errors`. */
   readonly errors: GwenErrorPayload[];
-  /** The router `menu -> game -> next`: each `send("GO")` starts the preload of the next scene. */
-  routerFor(game: SceneInput, next?: SceneInput, menu?: SceneInput): Nav;
+  /**
+   * Registers `menu` (an empty scene named `menu` unless given) and `scenes`, enters `menu` with
+   * `startScenes`, empties `progress`, and gives the navigator that game code gets from `useScenes()`.
+   */
+  start(scenes: readonly SceneFactory[], menu?: SceneFactory): Promise<GwenSceneNavigator>;
+  /** `start([scene])`, then `useScenes().replace(scene)`: the navigation from the menu to `scene`. */
+  enter(scene: SceneFactory): Promise<NavigationResult>;
   /** Runs `frames` frames of `1/60` s. */
   advance(frames: number): Promise<void>;
 }
 
-/** A real WASM engine (light) with the scene plugin and, unless `loaders` is `false`, the assets plugin. */
-export async function openSceneRig(loaders: Partial<AssetLoaders> | false = {}): Promise<SceneRig> {
+/**
+ * A real WASM engine (light) with the scene plugin and, unless `loaders` is `false`, the assets
+ * plugin. `release` is its module default for the scene assets.
+ */
+export async function openSceneRig(
+  loaders: Partial<AssetLoaders> | false = {},
+  release?: "keep" | "release",
+): Promise<SceneRig> {
   const handle = await createRealEngine({ variant: "light", maxEntities: 64, scenes: true });
   handles.push(handle);
   const { engine } = handle;
-  if (loaders !== false) await engine.use(createAssetsPlugin({ loaders }));
+  if (loaders !== false) {
+    await engine.use(
+      createAssetsPlugin(release === undefined ? { loaders } : { loaders, release }),
+    );
+  }
   const progress: number[] = [];
   const errors: GwenErrorPayload[] = [];
   engine.hooks.hook("scene:preload:progress", (payload) => {
@@ -43,21 +58,23 @@ export async function openSceneRig(loaders: Partial<AssetLoaders> | false = {}):
   engine.errors.on((entry) => {
     errors.push(entry);
   });
+  const start = async (scenes: readonly SceneFactory[], menu = emptyMenu) => {
+    await startScenes(
+      engine,
+      (registry) => {
+        for (const scene of [menu, ...scenes]) registry.register(scene);
+      },
+      menu.sceneName,
+    );
+    progress.length = 0;
+    return engine.run(() => useScenes());
+  };
   return {
     engine,
     progress,
     errors,
-    routerFor(game, next, menu) {
-      const router = defineSceneRouter({
-        initial: "menu",
-        routes: {
-          menu: { scene: menu ?? emptyMenu, on: { GO: "game" } },
-          game: { scene: game, on: { GO: "next" } },
-          next: { scene: next ?? emptyMenu, on: {} },
-        },
-      });
-      return engine.run(() => useSceneRouter(router));
-    },
+    start,
+    enter: async (scene) => (await start([scene])).replace(scene.sceneName),
     advance: (frames) => handle.advance(frames, 1 / 60),
   };
 }

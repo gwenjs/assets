@@ -1,4 +1,4 @@
-import { createEngineLocal } from "@gwenjs/core";
+import { createEngineLocal } from "#gwen/core";
 import type { AssetKind, AssetRef } from "@gwenjs/schema";
 import { AssetsErrorCodes, GwenAssetsError } from "./errors.js";
 import { createExtensionRegistry } from "@gwenjs/kit/plugin";
@@ -18,7 +18,7 @@ interface Entry {
 export const LOADERS = "assets:loaders";
 
 /** Closes an `ImageBitmap`. An `HTMLImageElement` from a custom loader has no `close`: nothing to do. */
-function release(kind: AssetKind, value: unknown): void {
+export function release(kind: AssetKind, value: unknown): void {
   if (kind !== "image" || typeof value !== "object" || value === null) return;
   if ("close" in value && typeof value.close === "function") value.close();
 }
@@ -29,7 +29,8 @@ export class AssetCache {
   loaders: Partial<AssetLoaders> = {};
   /** The loaders extensions registered on this engine. The plugin `setup` replaces it, so it starts empty on every install. */
   registry: ExtensionRegistry<AssetKindLoader> = createExtensionRegistry({ name: LOADERS });
-  private readonly entries = new Map<string, Entry>();
+  /** Read and emptied by the release of `release.ts` only. */
+  readonly entries = new Map<string, Entry>();
 
   isReady(key: string): boolean {
     return this.entries.get(key)?.ready === true;

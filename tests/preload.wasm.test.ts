@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defineScene, onEnter } from "@gwenjs/core/scene";
+import { defineScene, onEnter } from "#gwen/scene";
 import type { AssetHandle } from "../src/index.js";
 import { createAssetsPlugin, defineAsset, useAsset } from "../src/index.js";
 import { FakeBitmap, releaseAll, startServer } from "./support/assets.js";
@@ -16,7 +16,7 @@ async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
     () => ({ resolved: true as const }),
     (error: unknown) => ({ resolved: false as const, error }),
   );
-  expect(outcome.resolved, "send() rejects").toBe(false);
+  expect(outcome.resolved, "the navigation rejects").toBe(false);
   return outcome.resolved ? undefined : outcome.error;
 }
 
@@ -35,7 +35,7 @@ describe("scene preload on a real WASM engine", () => {
       });
     });
     const rig = await openSceneRig();
-    await rig.routerFor(scene).send("GO");
+    await rig.enter(scene);
     expect(seen).toEqual([{ ready: true, value: { name: "one" } }]);
   });
 
@@ -50,8 +50,8 @@ describe("scene preload on a real WASM engine", () => {
       rig.engine.createEntity(),
       rig.engine.createEntity(),
     ]);
-    const nav = rig.routerFor(scene);
-    await rejectionOf(nav.send("GO"));
+    const nav = await rig.start([scene]);
+    await rejectionOf(nav.replace("game"));
     await rig.advance(2);
     expect(entities.map((id) => rig.engine.isAlive(id))).toEqual([true, true, true]);
     expect(nav.current).toBe("menu");
@@ -65,7 +65,7 @@ describe("scene preload on a real WASM engine", () => {
       handles.push(useAsset(ref));
     });
     const rig = await openSceneRig({ image: async () => bitmap });
-    await rig.routerFor(scene).send("GO");
+    await rig.enter(scene);
     expect(rig.engine.run(() => handles[0]?.ready)).toBe(true);
     expect(bitmap.closed).toBe(0);
     await rig.engine.stop();
@@ -83,7 +83,7 @@ describe("scene preload on a real WASM engine", () => {
       handles.push(useAsset(defineAsset("json", "/a.json")));
     });
     const rig = await openSceneRig({ json });
-    await rig.routerFor(scene).send("GO");
+    await rig.enter(scene);
     expect(rig.engine.run(() => handles[0]?.ready)).toBe(true);
     await rig.engine.unuse("@gwenjs/assets");
     expect(rig.engine.run(() => handles[0]?.ready)).toBe(false);

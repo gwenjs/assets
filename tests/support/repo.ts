@@ -39,3 +39,18 @@ export function sources(dir: string): string[] {
     return full.endsWith(".ts") && !full.endsWith(".d.ts") ? [full] : [];
   });
 }
+
+/** Every `.ts` file under the given directories, as a path relative to the root. `node_modules` is skipped. */
+export function sourceFiles(dirs: string[]): string[] {
+  const out: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(path.join(root, dir), { withFileTypes: true })) {
+      if (entry.name === "node_modules") continue;
+      const rel = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(rel);
+      else if (entry.name.endsWith(".ts")) out.push(rel);
+    }
+  };
+  for (const dir of dirs) walk(dir);
+  return out.sort();
+}

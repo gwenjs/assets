@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defineScene, onEnter, onExit, useSystem } from "@gwenjs/core/scene";
-import { defineSystem, onUpdate } from "@gwenjs/core/system";
+import { defineScene, onEnter, onExit, useSystem } from "#gwen/scene";
+import { defineSystem, onUpdate } from "#gwen/system";
 import { defineAsset, GwenAssetsError, useAsset } from "../src/index.js";
 import { deferred, FakeBitmap, releaseAll, startServer } from "./support/assets.js";
 import { disposeRigs, openSceneRig } from "./support/scenes.js";
@@ -17,7 +17,7 @@ async function rejectionOf(promise: Promise<unknown>): Promise<unknown> {
     () => ({ resolved: true as const }),
     (error: unknown) => ({ resolved: false as const, error }),
   );
-  expect(outcome.resolved, "send() rejects").toBe(false);
+  expect(outcome.resolved, "the navigation rejects").toBe(false);
   return outcome.resolved ? undefined : outcome.error;
 }
 
@@ -33,12 +33,12 @@ function gameUsing(...urls: string[]) {
 }
 
 describe("a failed preload", () => {
-  it("a 404 rejects send() with CORE:SCENE_PRELOAD_FAILED whose cause is a GwenAssetsError with kind and url", async () => {
+  it("a 404 rejects replace() with CORE:SCENE_PRELOAD_FAILED whose cause is a GwenAssetsError with kind and url", async () => {
     const origin = await startServer({});
     const url = `${origin}/gone.json`;
     const game = gameUsing(url);
     const rig = await openSceneRig();
-    const error = await rejectionOf(rig.routerFor(game.scene).send("GO"));
+    const error = await rejectionOf(rig.enter(game.scene));
     expect(error).toMatchObject({ code: "CORE:SCENE_PRELOAD_FAILED", scene: "game", from: "menu" });
     const cause = error instanceof Error ? error.cause : undefined;
     expect(cause).toBeInstanceOf(GwenAssetsError);
@@ -51,13 +51,13 @@ describe("a failed preload", () => {
     const url = `${origin}/bad.json`;
     const game = gameUsing(url);
     const rig = await openSceneRig();
-    const error = await rejectionOf(rig.routerFor(game.scene).send("GO"));
+    const error = await rejectionOf(rig.enter(game.scene));
     expect(error).toMatchObject({ code: "CORE:SCENE_PRELOAD_FAILED" });
     const cause = error instanceof Error ? error.cause : undefined;
     expect(cause).toMatchObject({ code: "ASSETS:DECODE_FAILED", kind: "json", url });
   });
 
-  it("router.current is unchanged, onExit and onEnter do not run and the current scene's systems keep running", async () => {
+  it("current is unchanged, onExit and onEnter do not run and the current scene's systems keep running", async () => {
     const origin = await startServer({});
     let ticks = 0;
     let exits = 0;
@@ -74,11 +74,10 @@ describe("a failed preload", () => {
     });
     const game = gameUsing(`${origin}/gone.json`);
     const rig = await openSceneRig();
-    const nav = rig.routerFor(game.scene, undefined, menu);
-    await rig.engine.hooks.callHook("scene:enter", "menu");
+    const nav = await rig.start([game.scene], menu);
     await rig.advance(2);
-    expect(ticks, "the menu system runs before the failed send").toBe(2);
-    await rejectionOf(nav.send("GO"));
+    expect(ticks, "the menu system runs before the failed navigation").toBe(2);
+    await rejectionOf(nav.replace("game"));
     const before = ticks;
     await rig.advance(3);
     expect(nav.current).toBe("menu");
@@ -87,7 +86,7 @@ describe("a failed preload", () => {
     expect(ticks - before).toBe(3);
   });
 
-  it("the failed entry is removed and a second send() retries and succeeds", async () => {
+  it("the failed entry is removed and a second replace() retries and succeeds", async () => {
     let calls = 0;
     const game = gameUsing("/flaky.json");
     const rig = await openSceneRig({
@@ -98,10 +97,10 @@ describe("a failed preload", () => {
         return { attempt: calls };
       },
     });
-    const nav = rig.routerFor(game.scene);
-    await rejectionOf(nav.send("GO"));
+    const nav = await rig.start([game.scene]);
+    await rejectionOf(nav.replace("game"));
     expect(rig.engine.inject("assets").has(defineAsset("json", "/flaky.json"))).toBe(false);
-    await nav.send("GO");
+    await nav.replace("game");
     expect(calls).toBe(2);
     expect(nav.current).toBe("game");
     expect(rig.engine.inject("assets").get(defineAsset("json", "/flaky.json"))).toEqual({
@@ -113,7 +112,7 @@ describe("a failed preload", () => {
     const game = gameUsing("/a.json");
     const rig = await openSceneRig();
     vi.stubGlobal("fetch", undefined);
-    const error = await rejectionOf(rig.routerFor(game.scene).send("GO"));
+    const error = await rejectionOf(rig.enter(game.scene));
     const cause = error instanceof Error ? error.cause : undefined;
     expect(cause).toMatchObject({
       code: "ASSETS:LOADER_UNAVAILABLE",
@@ -125,7 +124,7 @@ describe("a failed preload", () => {
   it("an assets plugin that is not installed gives CORE:PLUGIN_NOT_FOUND as cause", async () => {
     const game = gameUsing("/a.json");
     const rig = await openSceneRig(false);
-    const error = await rejectionOf(rig.routerFor(game.scene).send("GO"));
+    const error = await rejectionOf(rig.enter(game.scene));
     expect(error).toMatchObject({ code: "CORE:SCENE_PRELOAD_FAILED" });
     const cause = error instanceof Error ? error.cause : undefined;
     expect(cause).toMatchObject({ code: "CORE:PLUGIN_NOT_FOUND" });
@@ -138,7 +137,7 @@ describe("a failed preload", () => {
         throw new GwenAssetsError("ASSETS:LOAD_FAILED", "down", { kind: "json", url });
       },
     });
-    await rejectionOf(rig.routerFor(game.scene).send("GO"));
+    await rejectionOf(rig.enter(game.scene));
     expect(rig.errors.map((entry) => entry.code)).toEqual(["CORE:SCENE_PRELOAD_FAILED"]);
     expect(rig.errors.map((entry) => entry.level)).toEqual(["warning"]);
   });
@@ -153,27 +152,23 @@ describe("a failed preload", () => {
         return { good: true };
       },
     });
-    await rejectionOf(rig.routerFor(game.scene).send("GO"));
+    await rejectionOf(rig.enter(game.scene));
     expect(rig.engine.inject("assets").has(good)).toBe(true);
     expect(rig.engine.inject("assets").has(defineAsset("json", "/bad.json"))).toBe(false);
   });
 
-  it("a stop() during the preload rejects the pending send with the discard cause and closes the late bitmap", async () => {
+  it("a stop() during the preload ends the pending replace as stopped and closes the late bitmap", async () => {
     const gate = deferred<ImageBitmap>();
     const bitmap = new FakeBitmap();
     const scene = defineScene("game", () => {
       useAsset(defineAsset("image", "/a.png"));
     });
     const rig = await openSceneRig({ image: () => gate.promise });
-    const pending = rig.routerFor(scene).send("GO");
+    const pending = rig.enter(scene);
     await new Promise((resolve) => setImmediate(resolve));
     await rig.engine.stop();
     gate.resolve(bitmap);
-    const error = await rejectionOf(pending);
-    expect(error).toMatchObject({ code: "CORE:SCENE_PRELOAD_FAILED" });
-    const cause = error instanceof Error ? error.cause : undefined;
-    expect(cause).toMatchObject({ code: "ASSETS:LOAD_FAILED", kind: "image", url: "/a.png" });
-    expect(cause instanceof Error ? cause.message : "").toContain("was discarded");
+    expect(await pending).toEqual({ ok: false, reason: "stopped" });
     expect(bitmap.closed).toBe(1);
   });
 });

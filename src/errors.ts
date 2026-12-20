@@ -7,6 +7,7 @@ export const AssetsErrorCodes = {
   DECODE_FAILED: "ASSETS:DECODE_FAILED",
   LOADER_UNAVAILABLE: "ASSETS:LOADER_UNAVAILABLE",
   NOT_LOADED: "ASSETS:NOT_LOADED",
+  FEATURE_DISABLED: "ASSETS:FEATURE_DISABLED",
 } as const;
 
 export type AssetsErrorCode = (typeof AssetsErrorCodes)[keyof typeof AssetsErrorCodes];
@@ -18,6 +19,7 @@ const HINTS: Record<AssetsErrorCode, string> = {
   "ASSETS:LOADER_UNAVAILABLE":
     "Run where the loader API exists, or pass createAssetsPlugin({ loaders }) for a headless host.",
   "ASSETS:NOT_LOADED": "Read the asset after the scene preload, for example in onEnter.",
+  "ASSETS:FEATURE_DISABLED": "Set features.scenePreload = true in gwen.config.ts.",
 };
 
 /** Error of `@gwenjs/assets`. It names the asset: its kind and its URL. */

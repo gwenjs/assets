@@ -44,7 +44,7 @@ Lisez `value` dans `onEnter`, dans un système ou dans un acteur, là où le mot
 
 Une scène qui appelle `useAsset` trois fois lance trois chargements en parallèle. Une même ref utilisée par deux scènes, ou deux fois dans une scène, se charge une fois par moteur. Deux moteurs ne partagent jamais de cache.
 
-Si un chargement échoue, la transition est rejetée avec `CORE:SCENE_PRELOAD_FAILED`. La `cause` est la `GwenAssetsError` de l'asset : elle porte `kind` et `url`. La scène précédente continue de tourner. L'entrée en échec est retirée : le prochain `send()` la retente. Les assets déjà chargés restent en cache. Ce paquet n'écrit jamais dans `engine.errors` : le cœur émet son propre avertissement pour la transition échouée.
+Si un chargement échoue, la transition est rejetée avec `CORE:SCENE_PRELOAD_FAILED`. La `cause` est la `GwenAssetsError` de l'asset : elle porte `kind` et `url`. La scène précédente continue de tourner. L'entrée en échec est retirée : la prochaine navigation vers la scène la retente. Les assets déjà chargés restent en cache. Ce paquet n'écrit jamais dans `engine.errors` : le cœur émet son propre avertissement pour la transition échouée.
 
 ## createAssetsPlugin
 
@@ -57,6 +57,16 @@ Installe le cache et fournit les services `assets` et `assets:extension`. `loade
 Les loaders sont des fonctions : ils ne peuvent pas venir de `gwen.config.ts`. Appelez `createAssetsPlugin({ loaders })` depuis un fichier de plugin local ou depuis un test, ou installez un plugin d'extension qui enregistre un loader (voir [Extension](#extension)).
 
 `stop()` et `unuse` vident le cache et appellent `close()` sur chaque `ImageBitmap` en cache.
+
+## Libération par scène
+
+```ts
+defineScene("level-1", factory, { assets: "release" }); // ou "keep", le défaut
+// gwen.config.ts, avec import assets from "@gwenjs/assets/module" :
+// modules: [assets({ release: "release" })] est le défaut des scènes sans l'option
+```
+
+`AssetsRelease` vaut `"keep" | "release"`. Une scène tient chaque asset de ses `useAsset` tant qu'elle est active ou endormie (`keepAlive`). À la fin d'une navigation, un asset qu'aucune scène ne tient est libéré (`close()` sur un `ImageBitmap`) si toutes les scènes qui l'ont tenu sont `release` ; l'entrée suivante le recharge. Une scène `keep` le garde jusqu'à l'arrêt du moteur. `preloadAsset` le garde aussi. Une navigation échouée ne libère rien de la scène où elle revient. La feature de build `assetsRelease` n'est active que si une scène ou le défaut du module met `"release"` : un jeu sans elle n'en a aucun octet. Toute autre valeur de `release` dans `assets({ ... })` fait échouer le build avec `APP:CONFIG_INVALID`.
 
 ## AssetsService
 

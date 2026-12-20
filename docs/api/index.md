@@ -44,7 +44,7 @@ Read `value` in `onEnter`, in a system or in an actor, where the engine is curre
 
 A scene that calls `useAsset` three times starts three loads in parallel. The same ref used by two scenes, or twice in one scene, is loaded once per engine. Two engines never share a cache.
 
-If one load fails, the transition is rejected with `CORE:SCENE_PRELOAD_FAILED`. The `cause` is the `GwenAssetsError` of the asset: it carries `kind` and `url`. The previous scene keeps running. The failed entry is removed, so the next `send()` retries it. Assets that loaded stay cached. This package never writes to `engine.errors`: core emits its own warning for the failed transition.
+If one load fails, the transition is rejected with `CORE:SCENE_PRELOAD_FAILED`. The `cause` is the `GwenAssetsError` of the asset: it carries `kind` and `url`. The previous scene keeps running. The failed entry is removed, so the next navigation to the scene retries it. Assets that loaded stay cached. This package never writes to `engine.errors`: core emits its own warning for the failed transition.
 
 ## createAssetsPlugin
 
@@ -57,6 +57,16 @@ Installs the cache and provides the `assets` and `assets:extension` services. `l
 Loaders are functions, so they cannot come from `gwen.config.ts`. Call `createAssetsPlugin({ loaders })` from a local plugin file or from a test, or install an extension plugin that registers a loader (see [Extension](#extension)).
 
 `stop()` and `unuse` clear the cache and call `close()` on every cached `ImageBitmap`.
+
+## Release per scene
+
+```ts
+defineScene("level-1", factory, { assets: "release" }); // or "keep", the default
+// gwen.config.ts, with import assets from "@gwenjs/assets/module":
+// modules: [assets({ release: "release" })] is the default of the scenes without the option
+```
+
+`AssetsRelease` is `"keep" | "release"`. A scene holds each asset its `useAsset` calls name, while it is live or asleep (`keepAlive`). Once a navigation ends, an asset that no scene holds is freed (`close()` on an `ImageBitmap`) when every scene that held it is `release`; the next entry loads it again. A `keep` scene pins the asset until the engine stops. `preloadAsset` pins it too. A failed navigation frees nothing of the scene it rolls back to. The build feature `assetsRelease` is on only when a scene or the module default sets `"release"`: a game without it has 0 byte of it. Any other value of `release` in `assets({ ... })` fails the build with `APP:CONFIG_INVALID`.
 
 ## AssetsService
 

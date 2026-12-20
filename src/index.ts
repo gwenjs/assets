@@ -12,4 +12,5 @@ export type {
   AssetsModuleOptions,
   AssetsOptions,
   AssetsOptionsInput,
+  AssetsRelease,
 } from "./types.js";
