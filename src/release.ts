@@ -1,6 +1,5 @@
 import { createEngineLocal, onCleanup } from "#gwen/core";
-import type { GwenEngine } from "#gwen/core";
-import type { IGwenScope } from "@gwenjs/schema";
+import type { GwenPluginEngine, IGwenScope } from "@gwenjs/schema";
 import { cacheLocal, release } from "./cache.js";
 import type { AssetsRelease } from "./types.js";
 
@@ -27,7 +26,7 @@ const holdsLocal = createEngineLocal<Holds>(() => ({
 }));
 
 /** The scene of `scope` holds `key` until `scope` ends. No scene (`null`): `key` is never released. */
-export function holdAsset(engine: GwenEngine, key: string, scope: IGwenScope | null): void {
+export function holdAsset(engine: GwenPluginEngine, key: string, scope: IGwenScope | null): void {
   const { counts, heldBy } = holdsLocal.get(engine);
   const scene = scope?.scene ?? null;
   heldBy.set(key, (heldBy.get(key) ?? new Set()).add(scene));
@@ -43,7 +42,7 @@ export function holdAsset(engine: GwenEngine, key: string, scope: IGwenScope | n
  * At the end of the navigation, not at the end of the scope: a rollback enters the old scene
  * again, with no preload, so its assets must still be there.
  */
-export function watchRelease(engine: GwenEngine, fallback: AssetsRelease = "keep"): void {
+export function watchRelease(engine: GwenPluginEngine, fallback: AssetsRelease = "keep"): void {
   const { counts, heldBy, modes } = holdsLocal.get(engine);
   const sweep = (): void => {
     for (const entry of engine.tryInject("scenes")?.entries ?? []) {
