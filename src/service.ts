@@ -1,10 +1,15 @@
-import type { GwenEngine } from "#gwen/core";
-import type { AssetKind, AssetRef, AssetsService, AssetValue } from "@gwenjs/schema";
+import type {
+  AssetKind,
+  AssetRef,
+  AssetsService,
+  AssetValue,
+  GwenPluginEngine,
+} from "@gwenjs/schema";
 import { cacheLocal } from "./cache.js";
 import { AssetsErrorCodes, GwenAssetsError } from "./errors.js";
 
 /** The `assets` service of `engine`. It reads the cache and never creates it. */
-export function createAssetsService(engine: GwenEngine): AssetsService {
+export function createAssetsService(engine: GwenPluginEngine): AssetsService {
   function has(ref: AssetRef): boolean {
     return cacheLocal.peek(engine)?.isReady(ref.key) ?? false;
   }

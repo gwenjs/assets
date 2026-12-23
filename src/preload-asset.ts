@@ -1,5 +1,4 @@
-import type { GwenEngine } from "#gwen/core";
-import type { AssetKind, AssetRef, AssetValue } from "@gwenjs/schema";
+import type { AssetKind, AssetRef, AssetValue, GwenPluginEngine } from "@gwenjs/schema";
 import { cacheLocal } from "./cache.js";
 import { holdAsset, RELEASE } from "./release.js";
 
@@ -9,10 +8,10 @@ import { holdAsset, RELEASE } from "./release.js";
  * Rejects `CORE:PLUGIN_NOT_FOUND` when the assets plugin is not installed on `engine`.
  */
 export function preloadAsset<K extends AssetKind>(
-  engine: GwenEngine,
+  engine: GwenPluginEngine,
   ref: AssetRef<K>,
 ): Promise<AssetValue<K>>;
-export async function preloadAsset(engine: GwenEngine, ref: AssetRef): Promise<unknown> {
+export async function preloadAsset(engine: GwenPluginEngine, ref: AssetRef): Promise<unknown> {
   engine.inject("assets");
   if (RELEASE) holdAsset(engine, ref.key, null);
   return cacheLocal.get(engine).load(ref);

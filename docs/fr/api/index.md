@@ -75,7 +75,7 @@ defineScene("level-1", factory, { assets: "release" }); // ou "keep", le défaut
 ## preloadAsset
 
 ```ts
-preloadAsset<K extends AssetKind>(engine: GwenEngine, ref: AssetRef<K>): Promise<AssetValue<K>>
+preloadAsset<K extends AssetKind>(engine: GwenPluginEngine, ref: AssetRef<K>): Promise<AssetValue<K>>
 ```
 
 Charge `ref` dans le cache de `engine` sans scène. Rejette `CORE:PLUGIN_NOT_FOUND` si le plugin n'est pas installé sur ce moteur.
