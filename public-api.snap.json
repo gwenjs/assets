@@ -23,7 +23,9 @@
     "values": [
       "default"
     ],
-    "types": []
+    "types": [
+      "AssetsModuleOptions"
+    ]
   },
   "./extension": {
     "values": [

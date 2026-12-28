@@ -1,6 +1,8 @@
 import { defineGwenModule } from "@gwenjs/kit/module";
 import type { AssetsModuleOptions } from "./types.js";
 
+export type { AssetsModuleOptions } from "./types.js";
+
 const RELEASE_RULES = ["@gwenjs/core", "#gwen"].map((from) => ({
   call: "defineScene",
   from,
