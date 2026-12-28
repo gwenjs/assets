@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { isRecord, readJson, readText, root, section, sourceFiles } from "./support/repo.js";
 
 const CORE_RANGE = "^1.0.0-alpha.0";
-const SCHEMA_RANGE = "^0.1.1";
+const SCHEMA_RANGE = "^1.0.0-alpha.0";
 const STACK_PIN = /^1\.0\.0-integration\.\d{14}\.g[0-9a-f]{7}$/;
 
 /** The types `text` takes from a `#gwen/*` entry. A type imported without the `type` keyword is not seen. */
