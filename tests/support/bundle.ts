@@ -7,10 +7,11 @@ import {
   readFileSync,
   rmSync,
   symlinkSync,
+  writeFileSync,
 } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { gwen } from "@gwenjs/vite";
+import { engineEntryAliases, gwen } from "@gwenjs/vite";
 import { build } from "vite";
 import type { Plugin } from "vite";
 import { expect } from "vitest";
@@ -109,6 +110,27 @@ async function buildFixture(fixture: Fixture): Promise<FixtureBuild> {
     files.map((file) => [file, readFileSync(path.join(assets, file), "utf8")]),
   );
   return { chunks, flags: flagsOf(plugins) };
+}
+
+/** The code of a game whose only file is `source`, with this package in its `node_modules` and no module listed. */
+export async function gameCode(source: string): Promise<string> {
+  const dir = mkdtempSync(path.join(scratch, "game-"));
+  const scope = path.join(dir, "node_modules/@gwenjs");
+  mkdirSync(scope, { recursive: true });
+  symlinkSync(root, path.join(scope, "assets"), "dir");
+  const input = path.join(dir, "game.js");
+  writeFileSync(input, source);
+  const result = await build({
+    root: dir,
+    configFile: false,
+    logLevel: "silent",
+    resolve: { alias: engineEntryAliases() },
+    build: { write: false, rollupOptions: { input } },
+  });
+  if (!("output" in result)) throw new Error("one build, one output");
+  return result.output
+    .map((file) => (file.type === "chunk" ? file.code : file.fileName))
+    .join("\n");
 }
 
 /** Removes the scratch directory: the project copies, their links, the generated `.gwen` and the builds. */
