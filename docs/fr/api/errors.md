@@ -18,7 +18,7 @@ Vérifiez que le fichier correspond au type donné à `defineAsset`.
 
 ### ASSETS:LOADER_UNAVAILABLE {#assets-loader-unavailable}
 
-L'hôte n'a ni `fetch`, ni `Image`, ni `OfflineAudioContext`, et aucun loader injecté ne le remplace. Un type sans loader enregistré donne le même code, tout comme une image dans un build avec `features: { assetsPictures: false }`.
+L'hôte n'a ni `fetch`, ni `Image`, ni `OfflineAudioContext`, et aucun loader injecté ne le remplace. Un type sans loader enregistré donne le même code, tout comme une image dans un build sans chargeur d'images : aucun code n'appelle `defineAsset("image", ...)`. Voir [Images](./index.md#images).
 
 Exécutez là où l'API existe, ou injectez un loader avec `createAssetsPlugin({ loaders })`. Voir [audio sans interface](./index.md#audio-sans-interface).
 
