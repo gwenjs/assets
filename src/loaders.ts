@@ -84,7 +84,7 @@ export function wrapLoaderError(kind: AssetKind, url: string, error: unknown): G
 }
 
 export function noLoader(kind: AssetKind, url: string): GwenAssetsError {
-  // Only `features: { assetsPictures: false }` leaves an image with no loader.
+  // The build read no `defineAsset("image", ...)`, or the config says `assetsPictures: false`.
   const off = "set features: { assetsPictures: true } in gwen.config.ts";
   return unavailable(kind, url, kind === "image" ? off : "no loader is registered for this kind");
 }
