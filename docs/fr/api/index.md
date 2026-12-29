@@ -16,7 +16,7 @@ defineAsset<K extends AssetKind>(kind: K, url: string | URL): AssetRef<K>
 
 Décrit un asset. Retourne un `{ kind, url, key }` gelé où `key` vaut `` `${kind}:${url}` ``. Aucune E/S, aucun moteur lu, aucune validation. Une instance `URL` est convertie avec `String()`.
 
-Les types intégrés sont `"image"` (`ImageBitmap`), `"audio"` (`AudioBuffer`) et `"json"` (`unknown`).
+Les types intégrés sont `"image"` (`HTMLImageElement`, voir [Images](#images)), `"audio"` (`AudioBuffer`) et `"json"` (`unknown`).
 
 ## useAsset
 
@@ -56,7 +56,26 @@ Installe le cache et fournit les services `assets` et `assets:extension`. `loade
 
 Les loaders sont des fonctions : ils ne peuvent pas venir de `gwen.config.ts`. Appelez `createAssetsPlugin({ loaders })` depuis un fichier de plugin local ou depuis un test, ou installez un plugin d'extension qui enregistre un loader (voir [Extension](#extension)).
 
-`stop()` et `unuse` vident le cache et appellent `close()` sur chaque `ImageBitmap` en cache.
+`stop()` et `unuse` vident le cache. Le moteur oublie chaque [image](#images), et un `ImageBitmap` créé par un loader du jeu reçoit `close()`.
+
+## Images
+
+Une ref `image` se charge avec `pictureOf` de `@gwenjs/renderer-core`. L'image appartient au moteur, et `value` est son `HTMLImageElement`. Le type est `ImageBitmap | HTMLImageElement`, car un loader du jeu peut donner un bitmap : testez `value instanceof HTMLImageElement` avant de lire `naturalWidth`. Un renderer qui appelle `pictureOf` avec la même url dessine le même élément : un seul objet et un seul chargement, quel que soit le premier à demander. Un bord transparent doux a le même rendu, préchargé ou non.
+
+Libérer une image, c'est faire oublier son url au moteur : l'usage suivant la recharge. Ce qui dessine déjà l'image la garde. Tant qu'une autre clé du cache tient la même url, le moteur la garde.
+
+Pour un `ImageBitmap`, donnez votre propre loader avec `createAssetsPlugin({ loaders: { image } })` ou le service d'[extension](#extension) :
+
+```ts
+loaders.register("game:bitmaps", {
+  kind: "image",
+  load: async (url) => createImageBitmap(await (await fetch(url)).blob()),
+});
+```
+
+Ce bitmap est pour le jeu seul : `pictureOf` ne le voit pas, un renderer recharge le fichier, et ce package le ferme quand il est libéré.
+
+Le code des images est la feature de build `assetsPictures`. Un usage de `defineAsset`, `useAsset` ou `preloadAsset` l'active, car le build ne lit pas encore le type. Un jeu qui n'a que des sons et du JSON porte donc 2 300 octets de plus dans son entrée, et un fichier de 1 236 octets que le navigateur demande avec la première image (mesuré le 2026-12-29, minifié). `features: { assetsPictures: false }` dans `gwen.config.ts` retire les deux. Le build avertit alors au premier usage de ces fonctions, et une ref `image` sans loader du jeu rejette avec `ASSETS:LOADER_UNAVAILABLE`.
 
 ## Libération par scène
 
@@ -66,7 +85,7 @@ defineScene("level-1", factory, { assets: "release" }); // ou "keep", le défaut
 // modules: [assets({ release: "release" })] est le défaut des scènes sans l'option
 ```
 
-`AssetsRelease` vaut `"keep" | "release"`. Une scène tient chaque asset de ses `useAsset` tant qu'elle est active ou endormie (`keepAlive`). À la fin d'une navigation, un asset qu'aucune scène ne tient est libéré (`close()` sur un `ImageBitmap`) si toutes les scènes qui l'ont tenu sont `release` ; l'entrée suivante le recharge. Une scène `keep` le garde jusqu'à l'arrêt du moteur. `preloadAsset` le garde aussi. Une navigation échouée ne libère rien de la scène où elle revient. La feature de build `assetsRelease` n'est active que si une scène ou le défaut du module met `"release"` : un jeu sans elle n'en a aucun octet. Toute autre valeur de `release` dans `assets({ ... })` fait échouer le build avec `APP:CONFIG_INVALID`.
+`AssetsRelease` vaut `"keep" | "release"`. Une scène tient chaque asset de ses `useAsset` tant qu'elle est active ou endormie (`keepAlive`). À la fin d'une navigation, un asset qu'aucune scène ne tient est libéré (voir [Images](#images)) si toutes les scènes qui l'ont tenu sont `release` ; l'entrée suivante le recharge. Une scène `keep` le garde jusqu'à l'arrêt du moteur. `preloadAsset` le garde aussi. Une navigation échouée ne libère rien de la scène où elle revient. La feature de build `assetsRelease` n'est active que si une scène ou le défaut du module met `"release"` : un jeu sans elle n'en a aucun octet. Toute autre valeur de `release` dans `assets({ ... })` fait échouer le build avec `APP:CONFIG_INVALID`.
 
 ## AssetsService
 
@@ -85,7 +104,7 @@ Charge `ref` dans le cache de `engine` sans scène. Rejette `CORE:PLUGIN_NOT_FOU
 | Type | Requiert | Sans lui |
 |---|---|---|
 | `json` | `fetch` global | `ASSETS:LOADER_UNAVAILABLE` |
-| `image` | `fetch`, `createImageBitmap` | `ASSETS:LOADER_UNAVAILABLE` |
+| `image` | `Image`, et la feature `assetsPictures` | `ASSETS:LOADER_UNAVAILABLE` |
 | `audio` | `fetch`, `OfflineAudioContext` | `ASSETS:LOADER_UNAVAILABLE` |
 
 `json` n'utilise aucune API DOM : il tourne en Node sans interface. Le loader `audio` décode avec un `OfflineAudioContext`, jamais un `AudioContext` vivant : pas de blocage d'autoplay.

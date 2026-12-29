@@ -6,19 +6,19 @@ Toute erreur de `@gwenjs/assets` est une `GwenAssetsError`. Son `code` commence 
 
 ### ASSETS:LOAD_FAILED {#assets-load-failed}
 
-La requête a échoué : erreur réseau, ou réponse qui n'est pas 2xx. Le message nomme le type et l'URL ; le statut HTTP apparaît pour une réponse qui n'est pas 2xx. Un loader injecté qui rejette est enveloppé dans ce code, votre erreur en `cause`, sauf si elle est déjà une `GwenAssetsError`.
+La requête a échoué : erreur réseau, ou réponse qui n'est pas 2xx. Le message nomme le type et l'URL ; le statut HTTP apparaît pour une réponse qui n'est pas 2xx. Une image ne donne pas de statut : la `cause` est l'erreur `RENDERER:IMAGE_LOAD_FAILED` de `pictureOf`, aussi pour un fichier que le navigateur ne décode pas. Un loader injecté qui rejette est enveloppé dans ce code, votre erreur en `cause`, sauf si elle est déjà une `GwenAssetsError`.
 
 Vérifiez l'URL et le réseau. Sous Node, les URL relatives exigent un hôte qui les résout.
 
 ### ASSETS:DECODE_FAILED {#assets-decode-failed}
 
-Le corps a été récupéré mais n'a pas pu devenir une valeur : JSON invalide, ou image ou audio que l'hôte ne décode pas. L'erreur d'analyse ou de décodage est la `cause`.
+Le corps a été récupéré mais n'a pas pu devenir une valeur : JSON invalide, ou audio que l'hôte ne décode pas. L'erreur d'analyse ou de décodage est la `cause`.
 
 Vérifiez que le fichier correspond au type donné à `defineAsset`.
 
 ### ASSETS:LOADER_UNAVAILABLE {#assets-loader-unavailable}
 
-L'hôte n'a ni `fetch`, ni `createImageBitmap`, ni `OfflineAudioContext`, et aucun loader injecté ne le remplace. Un type sans loader enregistré donne le même code.
+L'hôte n'a ni `fetch`, ni `Image`, ni `OfflineAudioContext`, et aucun loader injecté ne le remplace. Un type sans loader enregistré donne le même code, tout comme une image dans un build avec `features: { assetsPictures: false }`.
 
 Exécutez là où l'API existe, ou injectez un loader avec `createAssetsPlugin({ loaders })`. Voir [audio sans interface](./index.md#audio-sans-interface).
 
