@@ -22,7 +22,7 @@ export type Fixture =
   | "app-with-assets"
   | "app-pictures"
   | "app-sounds"
-  | "app-sounds-only"
+  | "app-image-kind"
   | "app-use-asset-import"
   | "app-use-asset-auto"
   | "app-use-asset-off"
