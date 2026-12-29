@@ -29,14 +29,20 @@ export interface Game {
 export async function openGame(fixture: string, pictures: Record<string, Buffer>): Promise<Game> {
   const scratch = await mkdtemp(path.join(tmpdir(), "gwen-assets-e2e-"));
   const [app, dist] = [path.join(scratch, "app"), path.join(scratch, "dist")];
-  copyProject(path.resolve(import.meta.dirname, "../../.."), fixture, app);
-  await build({
-    root: app,
-    configFile: false,
-    plugins: gwen(),
-    logLevel: "warn",
-    build: { outDir: dist, emptyOutDir: true },
-  });
+  const clean = () => rm(scratch, { recursive: true, force: true });
+  try {
+    copyProject(path.resolve(import.meta.dirname, "../../.."), fixture, app);
+    await build({
+      root: app,
+      configFile: false,
+      plugins: gwen(),
+      logLevel: "warn",
+      build: { outDir: dist, emptyOutDir: true },
+    });
+  } catch (error) {
+    await clean();
+    throw error;
+  }
   const asked = new Map<string, number>();
   const server = createServer((request, response) => {
     const file = new URL(request.url ?? "/", "http://game").pathname;
@@ -64,7 +70,7 @@ export async function openGame(fixture: string, pictures: Record<string, Buffer>
     async close() {
       server.closeAllConnections();
       await new Promise((done) => server.close(done));
-      await rm(scratch, { recursive: true, force: true });
+      await clean();
     },
   };
 }

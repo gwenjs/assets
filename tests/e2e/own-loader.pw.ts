@@ -24,8 +24,12 @@ for (const way of ["createAssetsPlugin({ loaders })", "assets:extension"] as con
       async ([url, how]) => {
         const { engine, assets } = globalThis.lab ?? {};
         if (engine === undefined || assets === undefined) return "no game";
-        const load = async (file: string) =>
-          createImageBitmap(await (await fetch(file)).blob(), { premultiplyAlpha: "none" });
+        const made: ImageBitmap[] = [];
+        const load = async (file: string) => {
+          const bitmap = await createImageBitmap(await (await fetch(file)).blob());
+          made.push(bitmap);
+          return bitmap;
+        };
         if (how === "assets:extension") {
           engine.inject("assets:extension").loaders.register("game", { kind: "image", load });
         } else {
@@ -36,7 +40,7 @@ for (const way of ["createAssetsPlugin({ loaders })", "assets:extension"] as con
         const context = new OffscreenCanvas(1, 1).getContext("2d");
         context?.drawImage(picture, 0, 0);
         const drawn = {
-          bitmap: picture instanceof ImageBitmap,
+          own: made.length === 1 && picture === made[0],
           pixel: [...(context?.getImageData(0, 0, 1, 1).data ?? [])],
           width: picture.width,
         };
@@ -46,7 +50,7 @@ for (const way of ["createAssetsPlugin({ loaders })", "assets:extension"] as con
       },
       [HERO, way] as const,
     );
-    expect(seen).toEqual({ bitmap: true, pixel: [200, 30, 90, 255], width: 1, closed: 0 });
+    expect(seen).toEqual({ own: true, pixel: [200, 30, 90, 255], width: 1, closed: 0 });
     expect((game?.asked(HERO) ?? 0) - before).toBe(1);
   });
 }
