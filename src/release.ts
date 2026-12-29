@@ -1,6 +1,6 @@
 import { createEngineLocal, onCleanup } from "#gwen/core";
 import type { GwenPluginEngine, IGwenScope } from "@gwenjs/schema";
-import { cacheLocal, release } from "./cache.js";
+import { cacheLocal } from "./cache.js";
 import type { AssetsRelease } from "./types.js";
 
 declare const __GWEN_ASSETS_RELEASE__: boolean | undefined;
@@ -48,14 +48,14 @@ export function watchRelease(engine: GwenPluginEngine, fallback: AssetsRelease =
     for (const entry of engine.tryInject("scenes")?.entries ?? []) {
       modes.set(entry.name, entry.options.assets ?? fallback);
     }
-    const entries = cacheLocal.peek(engine)?.entries;
+    const cache = cacheLocal.peek(engine);
     for (const [key, scenes] of heldBy) {
-      const entry = entries?.get(key);
+      const entry = cache?.entries.get(key);
       if (entry?.ready !== true || (counts.get(key) ?? 0) > 0) continue;
       if (![...scenes].every((scene) => scene !== null && modes.get(scene) === "release")) continue;
       heldBy.delete(key);
-      entries?.delete(key);
-      release(entry.kind, entry.value);
+      cache?.entries.delete(key);
+      cache?.free(entry);
     }
   };
   onCleanup(engine.hooks.hook("scene:enter", sweep));
