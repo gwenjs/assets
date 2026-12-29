@@ -21,12 +21,15 @@ function pictures(build: FixtureBuild): { flag: boolean | undefined; files: numb
 }
 
 describe("the assetsPictures feature in an app build", () => {
-  it("a game with no asset has it off and 0 byte of the picture loader; a picture turns it on", async () => {
-    const [none, image] = [await buildOf("app-with-assets"), await buildOf("app-pictures")];
-    expect({ none: pictures(none), image: pictures(image).flag }).toEqual({
-      none: { flag: false, files: 0 },
-      image: true,
-    });
+  it("a game with no asset has it off and 0 byte of the picture loader", async () => {
+    expect(pictures(await buildOf("app-with-assets"))).toEqual({ flag: false, files: 0 });
+  }, 60_000);
+
+  it('one defineAsset("image", ...) turns it on, and the loader is a file of its own', async () => {
+    const build = await buildOf("app-one-picture");
+    expect(pictures(build)).toEqual({ flag: true, files: 1 });
+    const entry = Object.values(build.chunks).filter((text) => text.includes("createEngine"));
+    expect(entry.map((text) => text.includes(LOADER))).toEqual([false]);
   }, 60_000);
 
   it("sounds and JSON only: it is off, 0 byte of the loader and of its lazy import, and one file", async () => {
