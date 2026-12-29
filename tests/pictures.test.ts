@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 import { promisify } from "node:util";
@@ -28,18 +29,28 @@ describe("the assetsPictures feature in an app build", () => {
     });
   }, 60_000);
 
-  it("sounds and JSON only: the loader is a file of its own, that the entry does not hold", async () => {
+  it("sounds and JSON only: it is off, 0 byte of the loader and of its lazy import, and one file", async () => {
     const build = await buildOf("app-sounds");
-    expect(pictures(build)).toEqual({ flag: true, files: 1 });
-    const entry = Object.entries(build.chunks).filter(([, text]) => text.includes("createEngine"));
-    expect(entry.length).toBeGreaterThan(0);
-    expect(entry.filter(([, text]) => text.includes(LOADER))).toEqual([]);
+    const text = Object.values(build.chunks).join("\n");
+    expect({
+      ...pictures(build),
+      all: Object.keys(build.chunks).length,
+      lazy: text.includes("vite:preloadError"),
+    }).toEqual({ flag: false, files: 0, all: 1, lazy: false });
+    // The game is there: the names of its two files.
+    expect(["/jump.wav", "/level.json"].filter((file) => !text.includes(file))).toEqual([]);
   }, 60_000);
 
-  it("sounds and JSON only, with features.assetsPictures false: 0 byte of the loader, and no more files", async () => {
-    const [off, on] = [await buildOf("app-sounds-only"), await buildOf("app-sounds")];
-    expect(pictures(off)).toEqual({ flag: false, files: 0 });
-    expect(Object.keys(on.chunks).length - Object.keys(off.chunks).length).toBe(1);
+  it("a kind that the build cannot read turns it on", async () => {
+    expect(pictures(await buildOf("app-image-kind"))).toEqual({ flag: true, files: 1 });
+  }, 60_000);
+
+  it("the dev warning for a ref made by hand has 0 byte in the build", async () => {
+    const WARNING = "is made by hand";
+    expect(readFileSync(path.join(root, "dist/index.js"), "utf8")).toContain(WARNING);
+    const text = Object.values((await buildOf("app-pictures")).chunks).join("\n");
+    expect(text).toContain(LOADER);
+    expect(text).not.toContain(WARNING);
   }, 60_000);
 });
 
