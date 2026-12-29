@@ -24,16 +24,73 @@ jobs:
     name: conformance
     uses: gwenjs/gwen/.github/workflows/plugin-conformance.yml@v1-alpha
 
+  # Built games in Chromium, with the framework of the latest green gwen run.
+  e2e:
+    name: Chromium (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GWEN_REF: v1-alpha
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v5
+        with:
+          version: "10"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+      # A dot directory: the scans of the sources do not read it.
+      - name: Fetch the stack scripts
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: gwenjs/gwen
+          ref: ${{ env.GWEN_REF }}
+          path: .gwen-stack
+          sparse-checkout: scripts/stack
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Find the latest green stack run
+        id: stack-run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .gwen-stack/scripts/stack/latest-run.mjs --branch "$GWEN_REF" >> "$GITHUB_OUTPUT"
+      - name: Download stack-tarballs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: stack-tarballs
+          path: ${{ runner.temp }}/stack
+          repository: gwenjs/gwen
+          run-id: ${{ steps.stack-run.outputs.run-id }}
+          github-token: ${{ github.token }}
+      - name: Install the stack, build, run the Chromium specs
+        run: |
+          # Not the checkout: a stale .npmrc in the working directory breaks npm publish.
+          cd "$RUNNER_TEMP"
+          node "$GITHUB_WORKSPACE/.gwen-stack/scripts/stack/registry.mjs" run \
+            --out "$RUNNER_TEMP/stack" --satellite "$GITHUB_WORKSPACE" \
+            --cmd "pnpm build" \
+            --cmd "pnpm exec playwright install --with-deps chromium" \
+            --cmd "pnpm test:e2e"
+      - name: Upload Playwright results
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: e2e-results
+          path: test-results
+          retention-days: 3
+          if-no-files-found: ignore
+
   ci-status:
     name: CI Status
     runs-on: ubuntu-latest
-    needs: [lint, conformance]
+    needs: [lint, conformance, e2e]
     if: always()
     steps:
       - name: Check all jobs
         run: |
           if [ "${{ needs.lint.result }}"        != "success" ] || \
-             [ "${{ needs.conformance.result }}" != "success" ]; then
+             [ "${{ needs.conformance.result }}" != "success" ] || \
+             [ "${{ needs.e2e.result }}"         != "success" ]; then
             echo "CI failed"
             exit 1
           fi

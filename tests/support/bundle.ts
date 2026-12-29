@@ -1,5 +1,4 @@
 import {
-  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -15,6 +14,7 @@ import { engineEntryAliases, gwen } from "@gwenjs/vite";
 import { build } from "vite";
 import type { Plugin } from "vite";
 import { expect } from "vitest";
+import { copyProject } from "./project.js";
 import { root } from "./repo.js";
 
 export type Fixture =
@@ -33,25 +33,13 @@ export interface FixtureBuild {
   readonly flags: Record<string, boolean>;
 }
 
-/** What a fixture project resolves from its own `node_modules`: the framework, and this package. */
-const LINKED = ["@gwenjs/app", "@gwenjs/core"];
-
 const scratch = mkdtempSync(path.join(os.tmpdir(), "gwen-assets-bundle-"));
 const built = new Map<Fixture, Promise<FixtureBuild>>();
 
-/** Copies the fixture to the scratch directory and links the packages it imports, `dist` of this one included. */
+/** Copies the fixture to the scratch directory, with the packages it imports. */
 function project(fixture: Fixture): string {
   const dir = path.join(scratch, fixture);
-  cpSync(path.join(root, "tests/fixtures", fixture), dir, { recursive: true });
-  const scope = path.join(dir, "node_modules/@gwenjs");
-  mkdirSync(scope, { recursive: true });
-  for (const name of LINKED)
-    symlinkSync(
-      path.join(root, "node_modules", name),
-      path.join(scope, name.split("/")[1] ?? name),
-      "dir",
-    );
-  symlinkSync(root, path.join(scope, "assets"), "dir");
+  copyProject(root, fixture, dir);
   return dir;
 }
 
