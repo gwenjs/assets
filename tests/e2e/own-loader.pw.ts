@@ -54,3 +54,30 @@ for (const way of ["createAssetsPlugin({ loaders })", "assets:extension"] as con
     expect((game?.asked(HERO) ?? 0) - before).toBe(1);
   });
 }
+
+test('assets: "release" closes the bitmap of the loader of the game, and leaves pictureOf alone', async ({
+  page,
+}) => {
+  await page.goto(game?.url ?? "");
+  await expect.poll(() => page.evaluate(() => globalThis.lab !== undefined)).toBe(true);
+  const seen = await page.evaluate(async () => {
+    const { engine, pictureOf } = globalThis.lab ?? {};
+    if (engine === undefined || pictureOf === undefined) return "no game";
+    const made: ImageBitmap[] = [];
+    engine.inject("assets:extension").loaders.register("game", {
+      kind: "image",
+      async load(file) {
+        const bitmap = await createImageBitmap(await (await fetch(file)).blob());
+        made.push(bitmap);
+        return bitmap;
+      },
+    });
+    const now = () => pictureOf(engine, { kind: "image", key: "any", url: "pictures/hero.png" });
+    const picture = now();
+    await engine.inject("scenes").replace("level");
+    const live = made.map((bitmap) => bitmap.width);
+    await engine.inject("scenes").replace("main");
+    return { live, after: made.map((bitmap) => bitmap.width), kept: now() === picture };
+  });
+  expect(seen).toEqual({ live: [1], after: [0], kept: true });
+});

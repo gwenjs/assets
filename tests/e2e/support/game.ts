@@ -19,12 +19,15 @@ export interface Game {
   readonly url: string;
   /** How many requests the server got for `file`. */
   asked(file: string): number;
+  /** The next answers for `file` wait for a call of the result. `status` 404 gives no picture. */
+  hold(file: string, status?: 200 | 404): () => void;
   close(): Promise<void>;
 }
 
 /**
  * Builds `tests/fixtures/<fixture>` like a game that installs the built package, and serves it with
- * the files of `pictures`. The browser keeps no picture in its HTTP cache: each load is a request.
+ * the files of `pictures`. No picture stays in the HTTP cache, but Chromium asks once for a url that
+ * two images of one page show.
  */
 export async function openGame(fixture: string, pictures: Record<string, Buffer>): Promise<Game> {
   const scratch = await mkdtemp(path.join(tmpdir(), "gwen-assets-e2e-"));
@@ -44,13 +47,19 @@ export async function openGame(fixture: string, pictures: Record<string, Buffer>
     throw error;
   }
   const asked = new Map<string, number>();
-  const server = createServer((request, response) => {
+  const held = new Map<string, { readonly opened: Promise<void>; readonly status: number }>();
+  const server = createServer(async (request, response) => {
     const file = new URL(request.url ?? "/", "http://game").pathname;
     asked.set(file, (asked.get(file) ?? 0) + 1);
     const picture = pictures[file];
     if (picture !== undefined) {
-      response.writeHead(200, { "content-type": "image/png", "cache-control": "no-store" });
-      response.end(picture);
+      const wait = held.get(file);
+      await wait?.opened;
+      response.writeHead(wait?.status ?? 200, {
+        "content-type": "image/png",
+        "cache-control": "no-store",
+      });
+      response.end(wait?.status === 404 ? "" : picture);
       return;
     }
     const name = file === "/" ? "index.html" : file.slice(1);
@@ -67,6 +76,15 @@ export async function openGame(fixture: string, pictures: Record<string, Buffer>
   return {
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}/`,
     asked: (file) => asked.get(file) ?? 0,
+    hold(file, status = 200) {
+      let open = (): void => {};
+      const opened = new Promise<void>((done) => (open = done));
+      held.set(file, { opened, status });
+      return () => {
+        held.delete(file);
+        open();
+      };
+    },
     async close() {
       server.closeAllConnections();
       await new Promise((done) => server.close(done));

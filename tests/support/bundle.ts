@@ -11,7 +11,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { engineEntryAliases, gwen } from "@gwenjs/vite";
-import { build } from "vite";
+import { build, createLogger } from "vite";
 import type { Plugin } from "vite";
 import { expect } from "vitest";
 import { copyProject } from "./project.js";
@@ -20,6 +20,9 @@ import { root } from "./repo.js";
 export type Fixture =
   | "app-without-assets"
   | "app-with-assets"
+  | "app-pictures"
+  | "app-sounds"
+  | "app-sounds-only"
   | "app-use-asset-import"
   | "app-use-asset-auto"
   | "app-use-asset-off"
@@ -31,6 +34,8 @@ export type Fixture =
 export interface FixtureBuild {
   readonly chunks: Record<string, string>;
   readonly flags: Record<string, boolean>;
+  /** What the build warned about. */
+  readonly warnings: readonly string[];
 }
 
 const scratch = mkdtempSync(path.join(os.tmpdir(), "gwen-assets-bundle-"));
@@ -82,11 +87,14 @@ async function buildFixture(fixture: Fixture): Promise<FixtureBuild> {
   ).toBe(true);
   const outDir = path.join(scratch, `${fixture}-dist`);
   const plugins = gwen();
+  const warnings: string[] = [];
+  const customLogger = createLogger("silent");
+  customLogger.warn = (message) => void warnings.push(message);
   await build({
     root: project(fixture),
     configFile: false,
     plugins,
-    logLevel: "silent",
+    customLogger,
     mode: "production",
     build: { outDir, emptyOutDir: true, minify: true },
   });
@@ -97,7 +105,7 @@ async function buildFixture(fixture: Fixture): Promise<FixtureBuild> {
   const chunks = Object.fromEntries(
     files.map((file) => [file, readFileSync(path.join(assets, file), "utf8")]),
   );
-  return { chunks, flags: flagsOf(plugins) };
+  return { chunks, flags: flagsOf(plugins), warnings };
 }
 
 /** The code of a game whose only file is `source`, with this package in its `node_modules` and no module listed. */
