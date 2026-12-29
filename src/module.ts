@@ -12,16 +12,14 @@ const RELEASE_RULES = ["@gwenjs/core", "#gwen"].map((from) => ({
   what: 'defineScene(..., { assets: "release" })',
 }));
 
-/**
- * What may load a picture. A name says nothing of the kind, so each use is a doubt: a game with no
- * picture may set `features: { assetsPictures: false }`.
- */
-const PICTURE_RULES = ["defineAsset", "useAsset", "preloadAsset"].map((name) => ({
-  import: name,
+/** The kind is the first argument. One that the build cannot read turns the feature on. */
+const PICTURE_RULE = {
+  call: "defineAsset",
   from: "@gwenjs/assets",
-  what: `${name}()`,
-  doubt: true as const,
-}));
+  argument: 0,
+  value: "image",
+  what: 'defineAsset("image", ...)',
+};
 
 export default defineGwenModule<AssetsModuleOptions>({
   meta: { name: "@gwenjs/assets", configKey: "assets" },
@@ -33,7 +31,7 @@ export default defineGwenModule<AssetsModuleOptions>({
     },
     // The scene option or the module default turns the release on: a game without either pays 0 byte.
     { name: "assetsRelease", flag: "__GWEN_ASSETS_RELEASE__", uses: RELEASE_RULES },
-    { name: "assetsPictures", flag: "__GWEN_ASSETS_PICTURES__", uses: PICTURE_RULES },
+    { name: "assetsPictures", flag: "__GWEN_ASSETS_PICTURES__", uses: [PICTURE_RULE] },
   ],
   validate(options) {
     const value: unknown = options.release;
