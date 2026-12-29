@@ -16,7 +16,7 @@ defineAsset<K extends AssetKind>(kind: K, url: string | URL): AssetRef<K>
 
 Describes one asset. It returns a frozen `{ kind, url, key }` where `key` is `` `${kind}:${url}` ``. It performs no I/O, reads no engine and validates nothing. A `URL` instance is turned into text with `String()`.
 
-The built-in kinds are `"image"` (`ImageBitmap`), `"audio"` (`AudioBuffer`) and `"json"` (`unknown`).
+The built-in kinds are `"image"` (`HTMLImageElement`, see [Pictures](#pictures)), `"audio"` (`AudioBuffer`) and `"json"` (`unknown`).
 
 ## useAsset
 
@@ -56,7 +56,26 @@ Installs the cache and provides the `assets` and `assets:extension` services. `l
 
 Loaders are functions, so they cannot come from `gwen.config.ts`. Call `createAssetsPlugin({ loaders })` from a local plugin file or from a test, or install an extension plugin that registers a loader (see [Extension](#extension)).
 
-`stop()` and `unuse` clear the cache and call `close()` on every cached `ImageBitmap`.
+`stop()` and `unuse` clear the cache. The engine forgets each [picture](#pictures), and an `ImageBitmap` that a loader of the game made gets `close()`.
+
+## Pictures
+
+An `image` ref loads with `pictureOf` of `@gwenjs/renderer-core`. The engine owns the picture, and `value` is its `HTMLImageElement`. The type is `ImageBitmap | HTMLImageElement`, because a loader of the game may give a bitmap: test `value instanceof HTMLImageElement` before you read `naturalWidth`. A renderer that calls `pictureOf` with the same url draws the same element: one object and one load, whoever asks first. A soft transparent edge looks the same, preloaded or not.
+
+To free a picture is to make the engine forget its url: the next use loads it again. What already draws the picture keeps it. While another key of the cache holds the same url, the engine keeps it.
+
+For an `ImageBitmap`, give your own loader with `createAssetsPlugin({ loaders: { image } })` or the [extension](#extension) service:
+
+```ts
+loaders.register("game:bitmaps", {
+  kind: "image",
+  load: async (url) => createImageBitmap(await (await fetch(url)).blob()),
+});
+```
+
+Such a bitmap is for the game alone: `pictureOf` does not see it, a renderer loads the file again, and this package closes it when it is freed.
+
+The code of pictures is the build feature `assetsPictures`. A use of `defineAsset`, `useAsset` or `preloadAsset` turns it on, because the build does not read the kind yet. So a game with sounds and JSON only holds 2,300 more bytes in its entry, and a file of 1,236 bytes that the browser asks for with the first picture (measured on 2026-12-29, minified). `features: { assetsPictures: false }` in `gwen.config.ts` takes both away. The build then warns at the first use of those functions, and an `image` ref with no loader of the game rejects `ASSETS:LOADER_UNAVAILABLE`.
 
 ## Release per scene
 
@@ -66,7 +85,7 @@ defineScene("level-1", factory, { assets: "release" }); // or "keep", the defaul
 // modules: [assets({ release: "release" })] is the default of the scenes without the option
 ```
 
-`AssetsRelease` is `"keep" | "release"`. A scene holds each asset its `useAsset` calls name, while it is live or asleep (`keepAlive`). Once a navigation ends, an asset that no scene holds is freed (`close()` on an `ImageBitmap`) when every scene that held it is `release`; the next entry loads it again. A `keep` scene pins the asset until the engine stops. `preloadAsset` pins it too. A failed navigation frees nothing of the scene it rolls back to. The build feature `assetsRelease` is on only when a scene or the module default sets `"release"`: a game without it has 0 byte of it. Any other value of `release` in `assets({ ... })` fails the build with `APP:CONFIG_INVALID`.
+`AssetsRelease` is `"keep" | "release"`. A scene holds each asset its `useAsset` calls name, while it is live or asleep (`keepAlive`). Once a navigation ends, an asset that no scene holds is freed (see [Pictures](#pictures)) when every scene that held it is `release`; the next entry loads it again. A `keep` scene pins the asset until the engine stops. `preloadAsset` pins it too. A failed navigation frees nothing of the scene it rolls back to. The build feature `assetsRelease` is on only when a scene or the module default sets `"release"`: a game without it has 0 byte of it. Any other value of `release` in `assets({ ... })` fails the build with `APP:CONFIG_INVALID`.
 
 ## AssetsService
 
@@ -85,7 +104,7 @@ Loads `ref` through the cache of `engine` without a scene. It rejects `CORE:PLUG
 | Kind | Needs | Without it |
 |---|---|---|
 | `json` | global `fetch` | `ASSETS:LOADER_UNAVAILABLE` |
-| `image` | `fetch`, `createImageBitmap` | `ASSETS:LOADER_UNAVAILABLE` |
+| `image` | `Image`, and the feature `assetsPictures` | `ASSETS:LOADER_UNAVAILABLE` |
 | `audio` | `fetch`, `OfflineAudioContext` | `ASSETS:LOADER_UNAVAILABLE` |
 
 `json` uses no DOM API: it runs in headless Node. The `audio` loader decodes with an `OfflineAudioContext`, never a live `AudioContext`, so there is no autoplay lock.

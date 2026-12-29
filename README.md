@@ -12,6 +12,7 @@ gwen add @gwenjs/assets
 |---|---|
 | `@gwenjs/core` | `^1.0.0-alpha.0` |
 | `@gwenjs/kit` | `^1.0.0-alpha.0` |
+| `@gwenjs/renderer-core` | `^1.0.0-alpha.0` |
 | `@gwenjs/schema` | `^1.0.0-alpha.0` |
 
 ## Surface
@@ -43,6 +44,7 @@ export const game = defineScene("game", () => {
 
 The asset loads during the scene preload; `data` is ready when `onEnter` runs. A failed load rejects
 the transition with `CORE:SCENE_PRELOAD_FAILED` and an `ASSETS:` error as its cause.
+An `image` ref gives the `HTMLImageElement` (type `ImageBitmap | HTMLImageElement`) that `pictureOf` of `@gwenjs/renderer-core` gives to a renderer.
 Loaders are injected in code with `createAssetsPlugin({ loaders })`, or registered by an extension plugin (see Extending).
 
 ## Extending
