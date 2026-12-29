@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineAsset, GwenAssetsError, preloadAsset } from "../src/index.js";
 import {
   closedOrigin,
-  FakeBitmap,
   openAssetsEngine,
   releaseAll,
   SilentAudioBuffer,
@@ -88,56 +87,21 @@ describe("default json loader (real fetch, local server)", () => {
   });
 });
 
-describe("default image loader", () => {
-  it("image resolves the bitmap that createImageBitmap returns", async () => {
-    const origin = await startServer({ "/a.png": { status: 200, body: "png-bytes" } });
-    const bitmap = new FakeBitmap();
-    const seen: Blob[] = [];
-    const decode = vi.fn(async (blob: Blob) => {
-      seen.push(blob);
-      return bitmap;
+// The pictures themselves are proved in Chromium: tests/e2e/pictures.pw.ts.
+describe("image with no loader of the game", () => {
+  it("image rejects LOADER_UNAVAILABLE without Image, and asks for no file", async () => {
+    let asked = 0;
+    vi.stubGlobal("fetch", async () => {
+      asked += 1;
+      throw new Error("no picture goes through fetch");
     });
-    vi.stubGlobal("createImageBitmap", decode);
     const engine = await openAssetsEngine();
-    await expect(preloadAsset(engine, defineAsset("image", `${origin}/a.png`))).resolves.toBe(
-      bitmap,
-    );
-    expect(decode).toHaveBeenCalledTimes(1);
-    const blob = seen[0];
-    expect(blob).toBeInstanceOf(Blob);
-    if (!(blob instanceof Blob)) throw new Error("unreachable");
-    expect(await blob.text()).toBe("png-bytes");
-  });
-
-  it("image rejects LOAD_FAILED with the HTTP status on a non-2xx response", async () => {
-    const origin = await startServer({});
-    vi.stubGlobal("createImageBitmap", async () => new FakeBitmap());
-    const engine = await openAssetsEngine();
-    const url = `${origin}/gone.png`;
-    const error = await rejection(preloadAsset(engine, defineAsset("image", url)));
-    expect(error.code).toBe("ASSETS:LOAD_FAILED");
-    expect(error.message).toContain(`Failed to load image "${url}" (HTTP 404).`);
-  });
-
-  it("image rejects DECODE_FAILED with the decoder error as cause", async () => {
-    const origin = await startServer({ "/a.png": { status: 200, body: "not an image" } });
-    const failure = new Error("InvalidStateError");
-    vi.stubGlobal("createImageBitmap", async () => Promise.reject(failure));
-    const engine = await openAssetsEngine();
-    const url = `${origin}/a.png`;
-    const error = await rejection(preloadAsset(engine, defineAsset("image", url)));
-    expect(error.code).toBe("ASSETS:DECODE_FAILED");
-    expect(error.kind).toBe("image");
-    expect(error.cause).toBe(failure);
-  });
-
-  it("image rejects LOADER_UNAVAILABLE without createImageBitmap", async () => {
-    const engine = await openAssetsEngine();
-    vi.stubGlobal("createImageBitmap", undefined);
     const error = await rejection(preloadAsset(engine, defineAsset("image", "/a.png")));
     expect(error.code).toBe("ASSETS:LOADER_UNAVAILABLE");
     expect(error.kind).toBe("image");
     expect(error.url).toBe("/a.png");
+    expect(error.message).toContain('No loader for image "/a.png": Image is not available.');
+    expect(asked).toBe(0);
   });
 });
 
@@ -216,7 +180,6 @@ describe("loader resolution", () => {
 
   it("an injected loader replaces the default of its kind only", async () => {
     const engine = await openAssetsEngine({ json: async () => ({ injected: true }) });
-    vi.stubGlobal("createImageBitmap", undefined);
     await expect(preloadAsset(engine, defineAsset("json", "/a.json"))).resolves.toEqual({
       injected: true,
     });
@@ -294,11 +257,7 @@ describe("module hygiene", () => {
       ...globalReads(file),
     }));
     const inside = reads.flatMap((entry) => entry.inside);
-    expect([...new Set(inside)].sort()).toEqual([
-      "OfflineAudioContext",
-      "createImageBitmap",
-      "fetch",
-    ]);
+    expect([...new Set(inside)].sort()).toEqual(["Image", "OfflineAudioContext", "fetch"]);
     expect(reads.flatMap((entry) => entry.top.map((name) => `${entry.file}: ${name}`))).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@ const shared = {
   environment: "node" as const,
   globals: false,
   include: ["tests/**/*.test.ts"],
-  exclude: ["tests/**/*.wasm.test.ts", "tests/preload-off/**", "tests/release-off/**"],
+  exclude: ["tests/**/*.wasm.test.ts", "tests/preload-off/**", "tests/release-off/**", "tests/pictures-off/**"],
 };
 
 /** The files that run with `__GWEN_SCENE_PRELOAD__` false, as `gwen:features` defines it for `features.scenePreload: false`. */
@@ -17,6 +17,13 @@ const releaseOffProjects = ["true", "false"].map((dev) => ({
   define: { __GWEN_DEV__: dev, __GWEN_ASSETS_RELEASE__: "false" },
   resolve: { alias: engineEntryAliases() },
   test: { name: `${dev === "true" ? "dev" : "prod"}-release-off`, ...releaseOff },
+}));
+
+/** The files that run with `__GWEN_ASSETS_PICTURES__` false, as for `features.assetsPictures: false`. */
+const picturesOffProjects = ["true", "false"].map((dev) => ({
+  define: { __GWEN_DEV__: dev, __GWEN_ASSETS_PICTURES__: "false" },
+  resolve: { alias: engineEntryAliases() },
+  test: { name: `${dev === "true" ? "dev" : "prod"}-pictures-off`, ...preloadOff, include: ["tests/pictures-off/**/*.test.ts"] },
 }));
 
 export default defineConfig({
@@ -47,6 +54,7 @@ export default defineConfig({
         test: { name: "prod-preload-off", ...preloadOff },
       },
       ...releaseOffProjects,
+      ...picturesOffProjects,
     ],
   },
 });
