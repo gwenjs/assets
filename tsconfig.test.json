@@ -4,7 +4,10 @@
     "noEmit": true,
     "rootDir": ".",
     "types": ["node", "@gwenjs/vite/virtual"],
-    "paths": { "@gwenjs/assets/module": ["./src/module.ts"] }
+    "paths": {
+      "@gwenjs/assets": ["./src/index.ts"],
+      "@gwenjs/assets/module": ["./src/module.ts"]
+    }
   },
   "include": ["src", "tests", "vitest.config.ts", "vitest.wasm.config.ts", "vite.config.ts"],
   "exclude": ["tests/fixtures/app-use-asset-*", "tests/fixtures/app-release-invalid"]
