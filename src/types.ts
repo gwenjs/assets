@@ -53,5 +53,7 @@ declare module "@gwenjs/schema" {
   interface GwenFeatureRegistry {
     /** The scene option `assets: "release"` and the module default `assets({ release: "release" })`. */
     assetsRelease: boolean;
+    /** The loader of pictures, that `pictureOf` of `@gwenjs/renderer-core` shares with the renderers. */
+    assetsPictures: boolean;
   }
 }

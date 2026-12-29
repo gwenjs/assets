@@ -2,7 +2,7 @@ import { AssetsErrorCodes, GwenAssetsError } from "./errors.js";
 import type { AssetKind, AssetValue } from "@gwenjs/schema";
 import type { AssetLoaders } from "./types.js";
 
-function unavailable(kind: AssetKind, url: string, reason: string): GwenAssetsError {
+export function unavailable(kind: AssetKind, url: string, reason: string): GwenAssetsError {
   return new GwenAssetsError(
     AssetsErrorCodes.LOADER_UNAVAILABLE,
     `No loader for ${kind} "${url}": ${reason}.`,
@@ -32,25 +32,14 @@ function decodeFailed(kind: AssetKind, url: string, cause: unknown): GwenAssetsE
   });
 }
 
-/** Default loaders. `json` needs `fetch` only: it runs in headless Node. */
-export const defaultLoaders: AssetLoaders = {
+/** Default loaders. `json` needs `fetch` only: it runs in headless Node. `pictures.ts` loads an image. */
+export const defaultLoaders: Omit<AssetLoaders, "image"> = {
   async json(url): Promise<AssetValue<"json">> {
     const response = await fetchBody("json", url);
     try {
       return await response.json();
     } catch (cause) {
       throw decodeFailed("json", url, cause);
-    }
-  },
-  async image(url): Promise<ImageBitmap> {
-    if (typeof createImageBitmap !== "function") {
-      throw unavailable("image", url, "createImageBitmap is not available");
-    }
-    const response = await fetchBody("image", url);
-    try {
-      return await createImageBitmap(await response.blob());
-    } catch (cause) {
-      throw decodeFailed("image", url, cause);
     }
   },
   async audio(url): Promise<AudioBuffer> {
@@ -68,7 +57,7 @@ export const defaultLoaders: AssetLoaders = {
   },
 };
 
-type Loader = (url: string) => Promise<unknown>;
+export type Loader = (url: string) => Promise<unknown>;
 
 /** The loader of `kind`, or `undefined`. A switch, so a kind named like an Object.prototype member finds nothing. */
 export function loaderFor(loaders: Partial<AssetLoaders>, kind: AssetKind): Loader | undefined {
@@ -95,5 +84,7 @@ export function wrapLoaderError(kind: AssetKind, url: string, error: unknown): G
 }
 
 export function noLoader(kind: AssetKind, url: string): GwenAssetsError {
-  return unavailable(kind, url, "no loader is registered for this kind");
+  // Only `features: { assetsPictures: false }` leaves an image with no loader.
+  const off = "set features: { assetsPictures: true } in gwen.config.ts";
+  return unavailable(kind, url, kind === "image" ? off : "no loader is registered for this kind");
 }
