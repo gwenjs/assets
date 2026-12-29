@@ -18,7 +18,7 @@ Check that the file matches the kind given to `defineAsset`.
 
 ### ASSETS:LOADER_UNAVAILABLE {#assets-loader-unavailable}
 
-The host has no `fetch`, `Image` or `OfflineAudioContext`, and no injected loader replaces it. A kind with no registered loader gives the same code, and so does an image in a build that holds no picture loader: no code calls `defineAsset("image", ...)`. See [Pictures](./index.md#pictures).
+The host has no `fetch`, `Image` or `OfflineAudioContext`, and no injected loader replaces it. A kind with no registered loader gives the same code, and so does an image in a build that holds no picture loader: no code calls `defineAsset("image", ...)`, or the config sets `assetsPictures: false`. See [Pictures](./index.md#pictures).
 
 Run where the API exists, or inject a loader with `createAssetsPlugin({ loaders })`. See [headless audio](./index.md#headless-audio).
 
