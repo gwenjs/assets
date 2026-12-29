@@ -75,7 +75,9 @@ loaders.register("game:bitmaps", {
 
 Ce bitmap est pour le jeu seul : `pictureOf` ne le voit pas, un renderer recharge le fichier, et ce package le ferme quand il est libéré.
 
-Le code des images est la feature de build `assetsPictures`. Un usage de `defineAsset`, `useAsset` ou `preloadAsset` l'active, car le build ne lit pas encore le type. Un jeu qui n'a que des sons et du JSON porte donc 2 300 octets de plus dans son entrée, et un fichier de 1 236 octets que le navigateur demande avec la première image (mesuré le 2026-12-29, minifié). `features: { assetsPictures: false }` dans `gwen.config.ts` retire les deux. Le build avertit alors au premier usage de ces fonctions, et une ref `image` sans loader du jeu rejette avec `ASSETS:LOADER_UNAVAILABLE`.
+Le code des images est la feature de build `assetsPictures`. Un appel de `defineAsset("image", ...)` l'active, tout comme un appel dont le build ne peut pas lire le type. Un jeu qui n'a que des sons et du JSON n'en a aucun octet.
+
+Écrivez `features: { assetsPictures: true }` dans `gwen.config.ts` quand aucun code du jeu n'appelle `defineAsset("image", ...)`, par exemple quand chaque ref d'image vient d'un plugin qui la fait à la main. Le jeu construit rejetterait cette ref avec `ASSETS:LOADER_UNAVAILABLE`. `gwen dev` la charge, et avertit une fois par url.
 
 ## Libération par scène
 
