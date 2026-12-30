@@ -190,11 +190,13 @@ describe("repository shape", () => {
     }
   });
 
-  it("release-please manages the root package", () => {
+  it("the first release is 0.1.0, and release-please then follows the version of package.json", () => {
     const config = readJson("release-please-config.json");
-    const packages = isRecord(config.packages) ? config.packages : {};
-    const rootPackage = packages["."];
-    expect(isRecord(rootPackage) ? rootPackage["package-name"] : undefined).toBe("@gwenjs/assets");
+    // Without it, release-please makes the first release 1.0.0.
+    expect(config).toHaveProperty("initial-version", "0.1.0");
+    expect(config).toHaveProperty(["packages", ".", "package-name"], "@gwenjs/assets");
+    const { version } = readJson("package.json");
+    expect(readJson(".release-please-manifest.json")).toEqual({ ".": version });
   });
 
   it("the VitePress base is /assets/", () => {
@@ -212,16 +214,32 @@ describe("repository shape", () => {
     expect(docs.indexOf(install)).toBeLessThan(docs.indexOf("pnpm docs:build"));
   });
 
-  it("the docs workflow builds on pull requests to main and deploys only off them", () => {
+  it("the docs workflow builds on pull requests to main and deploys from main only", () => {
     const docs = readText(".github/workflows/deploy-docs.yml");
     expect(docs).toMatch(/pull_request:\s*\n\s*branches:\s*\[main\]/);
-    expect(docs).toContain("if: github.event_name != 'pull_request'");
+    expect(docs).toMatch(/^ {2}deploy:\n {4}if: github\.ref == 'refs\/heads\/main'$/m);
+    const build = docs.slice(docs.indexOf("  build:\n"), docs.indexOf("  deploy:\n"));
+    expect(build).toContain("run: pnpm docs:build");
+    expect(build).not.toMatch(/^ {4}if:/m);
   });
 
   it("the docs workflow keeps pull request runs out of the pages concurrency group", () => {
     const docs = readText(".github/workflows/deploy-docs.yml");
     expect(docs).toContain(
       "group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.number) || 'pages' }}",
+    );
+  });
+
+  it("only a push on main of this repository starts a release", () => {
+    const release = readText(".github/workflows/release.yml").replace(/\s+/g, " ");
+    expect(release).toContain("on: workflow_run:");
+    expect(release).toContain("branches: [main]");
+    // `branches` reads the name of the head: a branch of a fork can be named main too.
+    expect(release).toContain(
+      "release-please: name: Release Please runs-on: ubuntu-latest if: >- " +
+        "github.event.workflow_run.conclusion == 'success' && " +
+        "github.event.workflow_run.event == 'push' && " +
+        "github.event.workflow_run.head_repository.full_name == github.repository permissions:",
     );
   });
 });
