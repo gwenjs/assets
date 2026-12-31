@@ -47,9 +47,7 @@ describe("the assets module turns scenePreload on for a use of useAsset", () => 
     const message = await failureOf(buildOf("app-use-asset-off"));
     expect(message).toContain("VITE:FEATURE_OFF");
     expect(gameUses(message)).toEqual([
-      // The call is on line 4. Before gwenjs/gwen#2410, GWEN gives 1, its line in the compiled code.
-      // `1` leaves this pattern once #2410 is in every GWEN this test runs with.
-      expect.stringMatching(/^src\/scenes\/level\.ts:[14] useAsset\(\)$/),
+      "src/scenes/level.ts:4 useAsset()",
       "src/scenes/main.ts:2 useAsset()",
     ]);
   }, 60_000);
